@@ -1,0 +1,59 @@
+# Instructions for AI agents and editors
+
+This repository is a static Hebrew (RTL) web app: a shop-floor guide for CNC machine operators.
+It is served by GitHub Pages from the `main` branch root. There is **no build step**: edit a file, commit, and the site updates.
+
+Live site: https://yosi26.github.io/cnc-operator-guide/
+
+## File map
+
+| File | What it holds |
+|---|---|
+| `index.html` | Page shell and the ordered list of `<script>` tags. Script order matters. |
+| `css/styles.css` | All styling. Colors are CSS tokens in `:root`, with a dark palette below it. |
+| `js/data/01-machines.js` | Machine families, controller generations, safety lists, the 12 3D model descriptions (`D.catalog`, `D.controls`, `D.functions`, `D.safety`, `D.models`, `D.service`). Creates the global `D`. |
+| `js/data/02-procedures.js` | Step-by-step operating cards (`D.proc`). `m` = `lathe` or `mc`; `c` = which controllers (`smooth`, `matrix`, `640`). |
+| `js/data/03-alarms-program.js` | Alarm ranges and alarms (`D.alarmRanges`, `D.alarms`, `D.plc`), MAZATROL units (`D.units`), G/M codes, current line-up, timeline. |
+| `js/data/04-maintenance-trouble.js` | Maintenance checklists (`D.maint`), troubleshooting (`D.trouble`), material table (`D.mats`), thread table. |
+| `js/data/05-solidcam.js` | The SolidWorks / SolidCAM chapter (`D.cam`). |
+| `js/calc.js` | Calculator formulas (`CALC`) and calculator definitions (`D.calcs`). |
+| `js/models3d.js` | The schematic 3D machine models (three.js r128). One builder per machine architecture. |
+| `js/app.js` | Router, pages, search. Pages are functions: `home`, `operate`, `models`, `alarms`, `calc`, `program`, `maint`, `trouble`, `machines`, `safety`, `cam`, `more`. |
+| `js/vendor/` | three.js r128 and OrbitControls. Do not edit. |
+| `OperatorGuide-CNC.apk` | Android app (WebView wrapper with a bundled copy of the site). |
+| `android/` | Source of the Android wrapper and `build-apk.sh`. |
+
+## Text markup inside data strings
+
+- `[[TOOL DATA]]` renders as a key cap (use for on-screen key and menu names, written exactly as on the controller).
+- `**bold**` renders bold.
+- Strings are JavaScript template literals in backticks. Do not put a backtick or `${` inside them.
+
+## Rules set by the owner
+
+1. All user-facing text is Hebrew, right-to-left. Key names, G-codes and model names stay in English.
+2. No logos and no branding of any company. Do not add the names or contact details of machine dealers or the machine manufacturer as branding. Technical names of machine series and of the controller (INTEGREX, QUICK TURN, MAZATROL, key names) stay, because operators need them.
+3. Do not copy text from manufacturer manuals. Write short procedures in your own words.
+4. Keep the disclaimers: this is an independent aid, the machine's own manuals decide, and the 3D models are schematic and not to scale.
+5. Accuracy over volume. Do not invent alarm numbers, parameters, key names, specifications or cutting data. If a fact depends on the machine model, say so in the text.
+6. Safety warnings (`w:` arrays, `D.safety`) may be extended but not removed or softened.
+7. Keep it simple: plain files, no frameworks, no build tools, no external scripts beyond the Google Fonts stylesheet.
+
+## How to add things
+
+- **Operating card:** add an object to `D.proc` in `02-procedures.js` with `id`, `m`, `c`, `cat` (one of `D.procCats`), `t` (title), `s` (steps), optional `pre`, `w` (warnings), `n` (notes).
+- **Alarm:** add `{n, nm, sev, he, act}` to `D.alarms`. `sev` is `crit`, `warn` or `info`.
+- **Troubleshooting item:** add `{id, t, tags, c, f}` to `D.trouble`.
+- **Calculator:** add an entry to `D.calcs` with fields `f`, a `run(i)` function returning `{o:[[label,value,unit]], w, n}`, and formula lines `fm`.
+- **New page:** write a function in `js/app.js`, add it to `PAGES` and `ROUTES`, and add a tile on `home` or `more`.
+
+## Checking a change
+
+Open `index.html` in a browser (a local static server or the file itself) and check the browser console for errors on every page, including the 3D page with each of the 12 models.
+A syntax error in any data file breaks the whole app, so validate JavaScript syntax before committing.
+
+## The Android app
+
+The APK contains its own copy of the site, so it does **not** change when the site changes.
+To update it, run `android/build-apk.sh` (needs the Android SDK) and commit the new `OperatorGuide-CNC.apk`.
+The signing key is not in this repository. An APK signed with a different key cannot be installed over the old app; the old one must be uninstalled first.
