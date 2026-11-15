@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מדריך המפעיל CNC</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a shop-floor manual. One readable column, drawing-sheet rules, mono key caps; the live machine model is the single bold element. */
+:root{
+  --bg:#e9edf1; --surface:#ffffff; --surface-2:#f3f6f8; --ink:#16212b; --muted:#566573; --line:#cfd8e0;
+  --accent:#0a6a7c; --accent-ink:#ffffff; --accent-soft:#d6ecf0;
+  --warn:#9a5200; --warn-soft:#fff0d9; --crit:#b3261e; --crit-soft:#fde6e3; --ok:#1c7548; --ok-soft:#dff2e7;
+  --key-bg:#e3e9ef; --key-ink:#1a2835; --shadow:0 1px 2px rgba(16,33,48,.08),0 6px 18px rgba(16,33,48,.06);
+  --f-display:"Secular One","IBM Plex Sans Hebrew","Arial Hebrew",Arial,sans-serif;
+  --f-body:"IBM Plex Sans Hebrew","Arial Hebrew","Segoe UI",Arial,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:10px; --nav-h:62px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d141a; --surface:#16202a; --surface-2:#1c2833; --ink:#e7eef4; --muted:#9babb9; --line:#2b3947;
+    --accent:#56c6d8; --accent-ink:#04262d; --accent-soft:#123943;
+    --warn:#ffb85c; --warn-soft:#38290f; --crit:#ff8f85; --crit-soft:#3c1916; --ok:#74d6a4; --ok-soft:#11301f;
+    --key-bg:#263442; --key-ink:#e7eef4; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 22px rgba(0,0,0,.28);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d141a; --surface:#16202a; --surface-2:#1c2833; --ink:#e7eef4; --muted:#9babb9; --line:#2b3947;
+  --accent:#56c6d8; --accent-ink:#04262d; --accent-soft:#123943;
+  --warn:#ffb85c; --warn-soft:#38290f; --crit:#ff8f85; --crit-soft:#3c1916; --ok:#74d6a4; --ok-soft:#11301f;
+  --key-bg:#263442; --key-ink:#e7eef4; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 22px rgba(0,0,0,.28);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:28px 28px;background-attachment:fixed;background-position:-1px -1px}
+body::before{content:"";position:fixed;inset:0;background:var(--bg);opacity:.9;z-index:-1}
+a{color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:26px} h2{font-size:21px} h3{font-size:17px;font-family:var(--f-body);font-weight:700}
+p{margin:0}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.mono{font-family:var(--f-mono)}
+.muted{color:var(--muted)} .small{font-size:13.5px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+/* shell */
+.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;flex-direction:column;gap:0;text-decoration:none;color:var(--ink);min-width:0}
+.brand b{font-family:var(--f-display);font-weight:400;font-size:18px;line-height:1.1;white-space:nowrap}
+.brand span{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;color:var(--muted);direction:ltr;text-align:right}
+.top-nav{display:none;gap:4px;margin-inline-start:auto;flex-wrap:wrap}
+.top-nav a{padding:6px 10px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:500;font-size:14.5px}
+.top-nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.ctx{margin-inline-start:auto;display:flex;gap:6px;align-items:center}
+.ctx button{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+main{max-width:980px;margin:0 auto;padding:18px 16px calc(var(--nav-h) + 28px);display:flex;flex-direction:column;gap:18px}
+.bot{position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);height:var(--nav-h)}
+.bot a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:11.5px;font-weight:600}
+.bot a svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bot a[aria-current="page"]{color:var(--accent)}
+.bot a[aria-current="page"]::before{content:"";position:absolute;top:0;width:44px;height:3px;background:var(--accent);border-radius:0 0 3px 3px}
+.bot a{position:relative}
+@media (min-width:900px){
+  .bot{display:none} .top-nav{display:flex} .ctx{margin-inline-start:8px} main{padding-bottom:40px}
+}
+
+/* sheet header: drawing title block */
+.sheet{display:grid;grid-template-columns:1fr auto;gap:0;border:1.5px solid var(--ink);background:var(--surface);border-radius:4px}
+.sheet-t{padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.sheet-t p{color:var(--muted);font-size:14.5px;max-width:62ch}
+.sheet-b{border-inline-start:1.5px solid var(--ink);display:grid;grid-auto-rows:1fr;min-width:92px}
+.sheet-b div{padding:5px 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.sheet-b div:last-child{border-bottom:0}
+.sheet-b small{font-family:var(--f-mono);font-size:9.5px;letter-spacing:.1em;color:var(--muted);direction:ltr;text-align:right}
+.sheet-b b{font-family:var(--f-mono);font-size:13px;font-weight:600;direction:ltr;text-align:right}
+
+/* cards & blocks */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pad{padding:14px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))} .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{display:flex;flex-direction:column;gap:4px;padding:13px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);min-height:96px;cursor:pointer;text-align:start}
+.tile:hover{border-color:var(--accent)}
+.tile i{font-style:normal;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--accent);direction:ltr;text-align:right}
+.tile b{font-size:16px;line-height:1.25}
+.tile span{font-size:13px;color:var(--muted);line-height:1.4}
+.sec-h{display:flex;align-items:baseline;gap:10px;justify-content:space-between;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+.sec-h span{font-family:var(--f-mono);font-size:11px;color:var(--muted);direction:ltr}
+
+kbd.k{font-family:var(--f-mono);font-size:.82em;font-weight:600;background:var(--key-bg);color:var(--key-ink);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;direction:ltr;unicode-bidi:isolate;display:inline-block;white-space:nowrap;line-height:1.5}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pill.crit{background:var(--crit-soft);color:var(--crit)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.info{background:var(--accent-soft);color:var(--accent)}
+.pill.plain{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.box{border-radius:8px;padding:10px 12px;font-size:14.5px;border-inline-start:4px solid}
+.box.warn{background:var(--warn-soft);border-color:var(--warn)} .box.crit{background:var(--crit-soft);border-color:var(--crit)}
+.box.note{background:var(--accent-soft);border-color:var(--accent)} .box.ok{background:var(--ok-soft);border-color:var(--ok)}
+.box b{display:block;margin-bottom:2px}
+.box ul{margin:4px 0 0;padding-inline-start:18px}
+
+details.acc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.acc[open]{box-shadow:var(--shadow);border-color:var(--accent)}
+details.acc>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:center;font-weight:600}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"";margin-inline-start:auto;width:9px;height:9px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none}
+details.acc[open]>summary::after{transform:rotate(-135deg)}
+details.acc>summary .n{font-family:var(--f-mono);font-size:12px;color:var(--accent);direction:ltr;flex:none;min-width:30px}
+details.acc .body{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:7px}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start}
+ol.steps>li::before{content:counter(s);font-family:var(--f-mono);font-size:12px;font-weight:600;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);display:grid;place-items:center;margin-top:1px}
+ul.list{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px}
+.src{font-size:12.5px;color:var(--muted)}
+
+input[type="search"],input[type="number"],input[type="text"],select{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+input:focus,select:focus{border-color:var(--accent);outline:none}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.out div{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;display:flex;flex-direction:column}
+.out small{font-size:12.5px;color:var(--muted)}
+.out b{font-family:var(--f-mono);font-size:19px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.out em{font-style:normal;font-size:12px;color:var(--muted);font-family:var(--f-mono);direction:ltr;text-align:right}
+.formula{font-family:var(--f-mono);font-size:13px;direction:ltr;text-align:left;background:var(--surface-2);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:nowrap}
+
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;text-align:start;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted);font-weight:700;background:var(--surface-2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;direction:ltr;text-align:right;white-space:nowrap}
+
+/* alarm rows */
+.al{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.al:last-child{border-bottom:0}
+.al .no{font-family:var(--f-mono);font-size:20px;font-weight:600;direction:ltr;grid-row:span 3;min-width:46px}
+.al .nm{font-family:var(--f-mono);font-size:13px;font-weight:600;direction:ltr;text-align:right;overflow-wrap:anywhere}
+.al p{font-size:14.5px}
+.sev{border-inline-start:4px solid var(--line)} .sev.crit{border-color:var(--crit)} .sev.warn{border-color:var(--warn)} .sev.info{border-color:var(--accent)}
+
+/* checklist */
+.chk{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.chk:last-child{border-bottom:0}
+.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--accent)}
+.chk input:checked + span{color:var(--muted);text-decoration:line-through}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .25s}
+.btn{border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer;min-height:42px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.sm{padding:5px 10px;min-height:34px;font-size:13.5px}
+
+/* 3D */
+.stage{position:relative;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;background:var(--surface-2)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.stage .vp{width:100%;height:min(58vh,520px);min-height:300px}
+.stage.hero .vp{height:min(40vh,330px);min-height:230px}
+.stage .tag{position:absolute;top:8px;inset-inline-start:8px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:2px 7px;color:var(--muted);direction:ltr;pointer-events:none}
+.stage .hint{position:absolute;bottom:8px;inset-inline-start:8px;font-size:12px;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:2px 8px;color:var(--muted);pointer-events:none}
+.stage .tools{position:absolute;top:8px;inset-inline-end:8px;display:flex;flex-direction:column;gap:6px}
+.stage .tools button{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:5px 9px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:34px}
+.stage .tools button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stage .fail{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--muted)}
+.sl{display:grid;grid-template-columns:54px 1fr 58px;gap:10px;align-items:center}
+.sl b{font-family:var(--f-mono);font-size:15px;direction:ltr;text-align:right}
+.sl output{font-family:var(--f-mono);font-size:13px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums;color:var(--muted)}
+.sl small{grid-column:1/-1;color:var(--muted);font-size:12.5px;margin-top:-6px}
+input[type="range"]{width:100%;accent-color:var(--accent);min-height:30px;direction:ltr}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(0,0,0,.25)}
+.part{display:flex;gap:9px;align-items:center;width:100%;text-align:start;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer}
+.part[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tabs{display:flex;gap:0;border-bottom:1.5px solid var(--ink);overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:9px 13px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.hl{background:var(--warn-soft);border-radius:3px}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+footer.ft{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:420px){.fields{grid-template-columns:1fr 1fr} .sheet-b{min-width:78px} h1{font-size:23px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><a class="brand" href="#home"><b>מדריך המפעיל</b><span>CNC SHOP-FLOOR GUIDE</span></a><nav class="top-nav" id="tnav" aria-label="פרקים"></nav><div class="ctx" id="ctx"></div></div></header>
+<main id="main"></main>
+<nav class="bot" id="bot" aria-label="ניווט ראשי"></nav>
+<script>window.APK_URL="OperatorGuide-CNC.apk"</script>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script>
+const D = {};
+
+
+/* ---------- משפחות המכונות ---------- */
+D.catalog = [
+ {id:`multi`, name:`מכונות רב-תהליכיות (Multi-Tasking)`, en:`INTEGREX`,
+  intro:`חריטה וכרסום במכונה אחת, בהעמדה אחת. קוטר החריטה בסדרה נע בין 300 ל-3,500 מ"מ ואורך החריטה בין 400 ל-8,000 מ"מ.`,
+  series:[
+   {n:`INTEGREX i-H`, m3:`integrex`, d:`מחרטה אופקית עם ראש כרסום, ספינדל משני וצריח תחתון. מיועדת לחומר גלם ארוך ובקוטר גדול, לחומרים קשים לעיבוד ולעבודה עם אוטומציה.`},
+   {n:`INTEGREX e-H`, m3:`integrex`, d:`לחלקים גדולים שמסיימים במקום אחד. חריטה לאורך של עד 8,000 מ"מ.`},
+   {n:`INTEGREX i-V`, m3:`integrexv`, d:`חריטה על בסיס מרכז עיבוד, לקטרים של עד 1,700 מ"מ, עם עיבוד סימולטני ב-5 צירים לחלקים מורכבים.`},
+   {n:`INTEGREX j`, m3:`integrex`, d:`מכונה קומפקטית עם שטח עיבוד גדול. ציר כרסום ב-4.5 צירים ובקר MAZATROL SmoothG או Matrix Nexus 2.`},
+   {n:`INTEGREX e-V`, m3:`integrexv`, d:`חריטה על בסיס מכונת גשר, לקוטר של עד 3,500 מ"מ. מחלקים קטנים ועד גדולים ומורכבים מאוד.`},
+   {n:`INTEGREX AG`, m3:`integrex`, d:`מותאמת לייצור גלגלי שיניים. ציר B בהטיה של 150 מעלות וציר C חזק.`}
+  ]},
+ {id:`lathe`, name:`מחרטות CNC`, en:`QUICK TURN · HQR · MULTIPLEX`,
+  intro:`מחרטות שמשלבות חריטה עם כרסום, ציר Y וספינדל משני. קיימת גם סדרת SLANT TURN לחלקים גדולים וארוכים.`,
+  series:[
+   {n:`QUICK TURN`, m3:`qtmsy`, d:`מחרטות צריח במגוון גדלים, עם אפשרות לכלים מונעים, ציר Y וספינדל משני.`},
+   {n:`HQR`, m3:`hqr`, d:`צריח עליון וצריח תחתון שעובדים בו-זמנית, עם אפשרות לספינדל משני באותו גודל. לייצור בסדרות גדולות ולאוטומציה.`},
+   {n:`MULTIPLEX W`, m3:`multiplex`, d:`שני ספינדלים ושני צריחים לסיום החלק בהעמדה אחת, עם העברה מהירה מספינדל לספינדל ואפשרות לטעינה רובוטית.`},
+   {n:`SLANT TURN`, m3:`qt`, d:`מחרטת צריח לעיבוד יעיל של חלקים גדולים וארוכים.`}
+  ]},
+ {id:`five`, name:`מרכזי עיבוד 5 צירים`, en:`VARIAXIS · VORTEX · VERSATECH`,
+  intro:`עיבוד חמש פאות בהעמדה אחת ועיבוד סימולטני במהירות ובדיוק גבוהים.`,
+  series:[
+   {n:`VARIAXIS i`, m3:`variaxis`, d:`5 צירים סימולטני. שולחן מובנה עם הינע Roller Gear Cam למניעת חופש, צירים וברגים כדוריים מקוררים, ובקר עם מסך מגע.`},
+   {n:`VARIAXIS j`, m3:`variaxis`, d:`סדרה חסכונית לעיבוד 5 פאות: 4 צירים סימולטניים ועוד ציר אחד באינדקס, עם אפשרות ל-5 צירים מלאים.`},
+   {n:`VORTEX`, m3:`bridge5`, d:`מבנה גשר לדיוק גבוה בטווח עבודה רחב, עם MAZATROL SmoothX. תנועת צירי B ו-C בצעדים של 0.0001 מעלה.`},
+   {n:`VERSATECH`, m3:`bridge5`, d:`מכונת גשר גדולה בעלת שני עמודים. הספינדל מתמקם בכל זווית, אנכית, אופקית וביניהן. מחסנית כלים רחבה.`}
+  ]},
+ {id:`vert`, name:`מרכזי עיבוד ורטיקליים`, en:`VCN · VTC · FJV · SVC · MTV`,
+  intro:`ספינדל קונוס 40 לחיתוך מהיר וספינדל קונוס 50 לעבודה כבדה במומנט גבוה.`,
+  series:[
+   {n:`VCN`, m3:`vmc`, d:`ממוקדת בפריון. כוללת פיצוי תרמי Thermal Shield ותכנון ארגונומי.`},
+   {n:`VCN HS`, m3:`vmc`, d:`גרסה לחיתוך במהירות גבוהה, עם אותו פיצוי תרמי.`},
+   {n:`VTC`, m3:`vtc`, d:`עמוד נוסע ושולחן קבוע. שטח עבודה גדול ביחס לשטח הרצפה, עם אפשרות ל-5 צירים סימולטניים.`},
+   {n:`MTV`, m3:`vtc`, d:`קידמת עמוד, ספינדל במומנט גבוה ומבנה קשיח.`},
+   {n:`SVC`, m3:`vtc`, d:`עמוד נוסע. ספינדל מהיר של 22 קילוואט ומנוע ליניארי בציר X שמגיע ל-120 מטר בדקה.`},
+   {n:`FJV`, m3:`fjv`, d:`מכונות גשר בדיוק גבוה מאוד, בכמה גדלים ובמהירויות סיבוב גבוהות.`},
+   {n:`FJV 5 Face`, m3:`bridge5`, d:`עיבוד חמש פאות לחלקים גדולים ולעבודה כבדה. ראשי זווית מוחלפים אוטומטית מהמחסנית.`},
+   {n:`VERSATECH`, m3:`bridge5`, d:`לחלקים גדולים. הספינדל מתמקם אנכית, אופקית או בכל זווית, וגובה הגשר מתכוונן.`}
+  ]},
+ {id:`horiz`, name:`מרכזי עיבוד הוריזונטליים`, en:`HCN · FF · ORBITEC`,
+  intro:`תאוצות גבוהות, החלפות כלים מהירות ומחליף שולחנות לעבודה רציפה.`,
+  series:[
+   {n:`HCN`, m3:`hmc`, d:`מכונה קשיחה לעיבוד מסיבי ולגימור מדויק. מחליף שולחנות בגדלים של 400 עד 1,680 מ"מ.`},
+   {n:`HCN µ`, m3:`hmc`, d:`מנועים ליניאריים לחלקים בטולרנס הדוק במיוחד. דיוק גבוה פי 8 מתקן ISO, לפי היצרן.`},
+   {n:`FF`, m3:`hmc`, d:`קומפקטית ומהירה, לקווי ייצור בנפח גבוה ולקווים אוטומטיים. גישה נוחה לתחזוקה.`},
+   {n:`ORBITEC`, m3:`hmc`, d:`לחלקים גדולים כמו שסתומים, שדורשים חריטה, הברגה או חריטה פנימית בזווית. לפי היצרן, מעל 75% מיישומי השסתומים בהעמדה אחת.`}
+  ]}
+];
+
+
+D.service = {
+  prep:[
+   `מספר האזעקה והטקסט המלא שלה, כולל המספרים שבסוגריים. ברוב אזעקות ההינע והספינדל זה הנתון הראשון שהטכנאי מבקש.`,
+   `דגם המכונה, המספר הסידורי וסוג הבקר (Smooth, Matrix, Fusion 640).`,
+   `מה המכונה עשתה באותו רגע: מצב (ידני, MDI, אוטומטי), מספר התוכנית, הכלי, והאם זה חוזר.`,
+   `מה כבר ניסית: איפוס, כיבוי והדלקה, שחרור עצירת חירום.`,
+   `צילום של מסך האזעקות ושל מסך POSITION.`,
+   `האם קיים גיבוי עדכני של התוכניות והפרמטרים.`
+  ]
+};
+
+/* ---------- בקרים וטכנולוגיות ---------- */
+D.controls = [
+ {id:`640`, n:`MAZATROL Fusion 640`, sub:`640M למרכזי עיבוד · 640T למחרטות`, era:`1998 ואילך`,
+  d:[`בקר מבוסס מחשב עם דיסק קשיח ורשת. הוצג ב-1998. ספר ההפעלה של ה-640T מתאר מערכת Windows 95.`,
+     `העברת קבצים בדיסקט (כונן A). מגבלה של 32 תוכניות בתיקייה.`,
+     `כולל בדיקת מסלול גרפית ומצב SOLID.`]},
+ {id:`matrix`, n:`MAZATROL Matrix / Matrix 2 / Matrix Nexus 2`, sub:`דור הביניים`, era:`2005 ואילך`,
+  d:[`מוסיף סימולציית מכונה וירטואלית (VIRTUAL MACHINING) והגנת התנגשות Intelligent Safety Shield.`,
+     `העברת קבצים ב-USB.`,
+     `רשימות האזעקות והקודים שבכלי הזה מבוססות על הדור הזה.`]},
+ {id:`smooth`, n:`MAZATROL Smooth`, sub:`SmoothX · SmoothG · SmoothC · SmoothAi · SmoothEz`, era:`2014 ואילך`,
+  d:[`SmoothX (2014): לבקרת 5 צירים סימולטנית.`,
+     `SmoothG (2015): למכונות עם עד 4 צירים סימולטניים. אינו תומך ב-5 צירים סימולטניים.`,
+     `SmoothC (2015): למכונות ברמת הכניסה.`,
+     `SmoothAi (2019): למכונות 5 צירים ורב-תהליכיות, עם פונקציות למידה: Solid MAZATROL (תוכנית ממודל תלת-ממדי), Smooth Ai Spindle (דיכוי רעידות) ו-Ai Thermal Shield.`,
+     `SmoothEz (2020): מסך מגע 15 אינץ', מכוון לבתי מלאכה.`,
+     `ספר ההפעלה (מהדורת 06/19) מתאר מערכת Windows 10 עם מסך מגע ודיסק מובנה.`,
+     `כל בקרי MAZATROL מריצים גם תוכניות EIA/ISO (קודי G), ותוכנית G יכולה לקרוא לתוכנית MAZATROL כתת-תוכנית.`]}
+];
+D.functions = [
+ {n:`Intelligent Thermal Shield (ITS)`, d:`פיצוי תזוזה תרמית. שומר על יציבות המידה גם כשהטמפרטורה במפעל משתנה. בבקרי SmoothAi: Ai Thermal Shield, שלומד מתוצאות המדידה.`},
+ {n:`Active Vibration Control (AVC)`, d:`מפחית רעידות שנוצרות מהאצה והאטה של הצירים במרכזי עיבוד. משפר דיוק ומקצר זמן מחזור.`},
+ {n:`Intelligent Safety Shield (ISS)`, d:`בתנועה ידנית (סטאפ, מדידת כלים, החלפת פלטות חיתוך) הבקר מציג מודל תלת-ממדי מסונכרן ובודק התנגשות. אפשר לבטל זמנית, וחובה להחזיר.`},
+ {n:`Voice Adviser (MVA)`, d:`הנחיות קוליות בזמן סטאפ ואזהרות בטיחות.`},
+ {n:`Intelligent Performance Spindle (IPS)`, d:`חיישנים בספינדל לטמפרטורה, רעידות ותזוזה, עם משוב למפעיל.`},
+ {n:`Intelligent Maintenance Support (IMS)`, d:`מעקב אחרי פריטים מתכלים כמו מסננים ומגבי כיסויים. כשמגיע מועד ההחלפה קופצת הודעה.`},
+ {n:`Intelligent Balance Analyzer (IBA)`, d:`ניתוח איזון של חלק מסתובב.`},
+ {n:`Smooth Machining Configuration (SMC)`, d:`מחוונים במסך להתאמת האיזון בין מהירות, דיוק וחלקות. אפשר לשמור תצורות לפי סוג העבודה.`},
+ {n:`Smooth Corner Control`, d:`התאמת מסלול הכלי בכניסה לפינות, להפחתת רעידות ולקיצור זמן.`},
+ {n:`Intelligent Pocket Milling`, d:`מסלול יעיל לכרסום כיסים ב-MAZATROL. היצרן מצהיר על קיצור זמן של עד 60% לעומת מסלול היסט רגיל.`},
+ {n:`Quick MAZATROL · 3D Assist`, d:`הזנת תוכנית מקוצרת, כולל ייבוא מודל תלת-ממדי וקריאת מידות ממנו.`},
+ {n:`Smooth Oscillation Cutting`, d:`תנודה מבוקרת של הקידמה לשבירת שבבים בחומרים שיוצרים שבב ארוך. נתמך ב-SmoothAi, SmoothG ו-SmoothEz.`}
+];
+
+/* ---------- בטיחות ---------- */
+D.safety = {
+  first:[
+   `בדוק את התוכנית ב-[[TOOL PATH]] לפני הרצה ראשונה. בבקרי Smooth ו-Matrix הרץ גם סימולציית מכונה וירטואלית.`,
+   `ודא שכל הכלים מוגדרים ומדודים, ושהכלי שבספינדל או בעמדת הצריח הוא הכלי שהבקר מציג.`,
+   `אמת את אפס החלק ([[WPC]], [[Z-OFFSET]] או G54) בקריאה חוזרת במסך [[POSITION]].`,
+   `במחרטה: נתוני הלסתות, קוטר האחיזה והגנות התפסנית והקונוס הנגדי מעודכנים לחלק הנוכחי.`,
+   `לפני הפעלה אוטומטית ודא שחוד הכלי נמצא מחוץ לגוש הגלם שהוגדר ביחידה המשותפת, כולל המרווח.`,
+   `הרצה ראשונה: [[SINGLE BLOCK]], מהיר מונמך, ויד על [[FEED HOLD]].`,
+   `דלת סגורה. לא עוקפים נעילות דלת.`,
+   `אחרי כל שינוי בנתוני כלי שמופיע בתוכנית, בדוק שוב את מסלול הכלי.`
+  ],
+  always:[
+   `אחרי [[RESTART]], [[SINGLE PROCESS]] או חיפוש שורה ב-EIA, לחיצה על [[CYCLE START]] מתחילה תנועה מיד.`,
+   `לא לוחצים [[RESET]] בין עצירת [[TPS]] לבין החזרה לחומר.`,
+   `Intelligent Safety Shield מבטלים רק את ההגנה הנדרשת, ומחזירים מיד בסיום הבדיקה.`,
+   `ב-[[TOOL LAYOUT]]: אין להקצות לכלי חדש מספר תא תפוס. הכלי הקיים נמחק.`,
+   `[[LAYOUT CANCEL]] עם 9999 מוחק את כל הכלים ונתוניהם מ-[[TOOL DATA]].`,
+   `גבה תוכניות ופרמטרים ([[TOOL FILE]], [[TOOL DATA]]) ל-USB באופן קבוע.`
+  ],
+  maint:[
+   `לפני כל עבודת תחזוקה: מפסק ראשי במצב OFF ונעול.`,
+   `רק שמנים, גריז ונוזלים שהיצרן מציין, לפי לוחית הסיכה שעל המכונה.`,
+   `לא מנקים את המכונה באוויר דחוס. האוויר דוחף שבבים ואבק אל המובילים והחשמל.`,
+   `דלתות ארונות החשמל סגורות, אלא אם התחזוקה מחייבת אחרת.`
+  ]
+};
+
+/* ---------- מודלים תלת-ממדיים: תיאור התצורות ---------- */
+D.models = [
+ {id:`qt`, n:`מחרטת CNC`, sub:`צריח וקונוס נגדי`, kind:`lathe`,
+  series:`QUICK TURN (QT-6 עד QT-40), SUPER QUICK TURN (SQT), QUICK TURN NEXUS (QTN), QUICK TURN SMART (QTS), SLANT TURN, POWER MASTER`,
+  about:`מיטה משופעת, ספינדל ראשי עם תפסנית, צריח שנע בצירי X ו-Z וקונוס נגדי לתמיכה בחלק ארוך.`},
+ {id:`qtmsy`, n:`מחרטה עם כלים מונעים`, sub:`ציר Y, ציר C וספינדל משני`, kind:`lathe`,
+  series:`QUICK TURN ו-QTN בתצורות M, MY, MS ו-MSY, SQT-MSY, QTU, HQR-MSY`,
+  about:`כמו מחרטת צריח, בתוספת כלים מסתובבים בצריח, ציר Y לכרסום מחוץ למרכז, ציר C למיקום זוויתי וספינדל משני שלוקח את החלק לעיבוד הצד השני.`},
+ {id:`multiplex`, n:`שני ספינדלים, שני צריחים`, sub:`MULTIPLEX`, kind:`lathe`,
+  series:`MULTIPLEX 610/620/630, MULTIPLEX 6100/6200/6300, MULTIPLEX W, DUAL TURN`,
+  about:`שתי מחרטות במיטה אחת: כל צריח משרת ספינדל משלו, והחלק עובר מספינדל לספינדל באמצע המחזור.`},
+ {id:`hqr`, n:`צריח עליון וצריח תחתון`, sub:`HQR`, kind:`lathe`,
+  series:`HYPER QUADREX (HQR), SUPER QUADREX (SQR)`,
+  about:`שני צריחים עובדים על אותו חלק בו-זמנית, מלמעלה ומלמטה, עם שני ספינדלים. מיועד לסדרות גדולות.`},
+ {id:`integrex`, n:`רב-תהליכית אופקית`, sub:`INTEGREX עם ראש כרסום בציר B`, kind:`lathe`,
+  series:`INTEGREX 200/300/400 בדורות II עד IV, INTEGREX e-H, INTEGREX i-100/200/300/400, INTEGREX j, INTEGREX i-H, INTEGREX AG`,
+  about:`במקום צריח עליון יש ראש כרסום שמסתובב בציר B ומחליף כלים ממחסנית. חריטה, כרסום, קידוח בזווית והעברה לספינדל משני, הכול בהעמדה אחת.`},
+ {id:`integrexv`, n:`רב-תהליכית אנכית`, sub:`INTEGREX i-V / e-V`, kind:`mc`,
+  series:`INTEGREX e-1060V, e-1250V, e-1550V, e-1600V, INTEGREX i-630V, i-800V`,
+  about:`שולחן עגול שמשמש גם ספינדל חריטה אנכי, וראש כרסום נוטה. מתאים לחלקים רחבים וכבדים שקשה לאחוז בתפסנית אופקית.`},
+ {id:`vmc`, n:`מרכז עיבוד ורטיקלי`, sub:`מבנה C, שולחן נע`, kind:`mc`,
+  series:`VQC, AJV, MAZATECH V-414/V-515/V-655, VERTICAL CENTER NEXUS (VCN), VERTICAL CENTER SMART (VCS), VCU, VCN`,
+  about:`ספינדל אנכי על עמוד קבוע. השולחן נע בצירי X ו-Y והראש נע בציר Z. מחסנית כלים עם זרוע החלפה.`},
+ {id:`vtc`, n:`ורטיקלי עמוד נוסע`, sub:`שולחן קבוע וארוך`, kind:`mc`,
+  series:`VTC-16/20/30, VTC-200/250/300, VTC-800, SVC-2000L, MTV-515/655/815`,
+  about:`השולחן קבוע והעמוד נושא את כל שלושת הצירים. מתאים לחלקים ארוכים או לעבודה בשני אזורים עם מחיצה באמצע.`},
+ {id:`fjv`, n:`מכונת גשר`, sub:`שני עמודים, 3 צירים`, kind:`mc`,
+  series:`FJV-20/25/35/50/60/80/100`,
+  about:`גשר קבוע על שני עמודים. השולחן נע מתחת לגשר והראש נע לרוחב ולגובה. קשיחות ודיוק גבוהים בטווח רחב.`},
+ {id:`bridge5`, n:`גשר 5 צירים / 5 פאות`, sub:`VERSATECH · VORTEX · FJV 5 Face`, kind:`mc`,
+  series:`VERSATECH V-100N/V-140N, VORTEX 815, VORTEX 1060V, VORTEX i-V, FJV 5 Face`,
+  about:`מכונת גשר עם ראש נוטה. הספינדל מגיע לחלק מלמעלה, מהצד ובכל זווית, כך שחלק גדול מעובד מחמישה צדדים בלי להפוך אותו.`},
+ {id:`hmc`, n:`מרכז עיבוד הוריזונטלי`, sub:`מחליף פלטות וציר B`, kind:`mc`,
+  series:`H-400/H-500/H-630/H-800, MAZATECH H, FH-480/580/680, FH-4000 עד FH-10800, PFH-4800/5800, HORIZONTAL CENTER NEXUS (HCN-4000 עד HCN-12800), FF-510/660, HCN, ORBITEC`,
+  about:`ספינדל אופקי. החלקים מקובעים על מגדל שמסתובב בציר B, כך שמעבדים כמה פאות בהעמדה אחת. מחליף הפלטות מאפשר לטעון חלק בזמן שהמכונה עובדת.`},
+ {id:`variaxis`, n:`5 צירים עם טרוניון`, sub:`VARIAXIS`, kind:`mc`,
+  series:`VARIAXIS 200/500/630/730 (כולל II), VARIAXIS j-500/600, VARIAXIS i-300/500/600/700/800/1050, VARIAXIS C-600`,
+  about:`שולחן עגול שמסתובב בציר C ויושב על עריסה שנוטה בציר A. הכלי מגיע לחלק כמעט מכל כיוון.`}
+];
+
+/* ---------- נהלי הפעלה מקוצרים, לפי ספרי ההפעלה של הבקרים. ---------- */
+const ALLC = [`smooth`,`matrix`,`640`];
+D.procCats = [`תוכנית`,`כלים`,`סטאפ ואפס חלק`,`הרצה`,`קבצים וגיבוי`];
+D.proc = [
+ /* ===== מחרטה ===== */
+ {id:`l-new`, m:`lathe`, c:ALLC, cat:`תוכנית`, t:`פתיחת תוכנית חדשה`,
+  s:[`[[PROGRAM]] בתפריט הראשי.`,
+     `ודא שמפתח ההגנה על תוכניות במצב ENABLE.`,
+     `[[WORK No.]], הקלד מספר תוכנית, [[INPUT]]. אם המספר קיים, התוכנית הקיימת נפתחת.`,
+     `בחר שיטת תכנות: [[MAZATROL]] או [[EIA/ISO]].`,
+     `הזן את התהליכים. בסוף כל תהליך [[SHAPE END]], ובסוף התוכנית יחידת [[END]].`,
+     `[[PROGRAM COMPLETE]] בתפריט המשני (המקש הימני ביותר).`]},
+ {id:`l-shape`, m:`lathe`, c:ALLC, cat:`תוכנית`, t:`בדיקה גרפית של הצורה שהוגדרה`,
+  s:[`במצב עריכת תוכנית פתח את התפריט המשני ולחץ [[SHAPE CHECK]].`,
+     `בחר בדיקה צעד-צעד ([[STEP]]) או רציפה ([[CONTINUE]]).`,
+     `להגדלת אזור: [[SCALE CHANGE]], הזז את הסמן לאזור, הקלד קנה מידה, [[INPUT]], ואז שוב בדיקה רציפה.`,
+     `[[STORE]] שומר את התצוגה (קנה מידה וצורת החלק).`]},
+ {id:`l-edit`, m:`lathe`, c:ALLC, cat:`תוכנית`, t:`עריכה: הוספה, מחיקה והעתקה`,
+  s:[`**הוספת שורה או תהליך:** סמן במקום הרצוי, תפריט משני, [[INSERT]], [[INPUT]]. לתהליך חדש לחץ אחר כך [[SHAPE END]].`,
+     `**מחיקת ערך בודד:** סמן על הערך ולחץ [[CANCEL]].`,
+     `**מחיקת שורה או תהליך:** סמן, תפריט משני, [[ERASE]], [[INPUT]].`,
+     `**העתקת תהליך מתוכנית אחרת:** תפריט משני, [[COPY]], העתקת יחידה (UNIT COPY, וב-640T נקרא PROCESS COPY), מספר התוכנית, [[INPUT]], מספר התהליך, [[INPUT]].`,
+     `**העתקת צורה** בין תהליכים באותה תוכנית: [[SHAPE COPY]] באותה שיטה.`],
+  w:[`כשהסמן עומד בתחילת תהליך, [[ERASE]] מוחק את כל התהליך ולא שורה אחת.`]},
+ {id:`l-path`, m:`lathe`, c:ALLC, cat:`תוכנית`, t:`בדיקת מסלול הכלי (TOOL PATH)`,
+  s:[`[[PROGRAM]] ואז [[TOOL PATH]].`,
+     `[[PART SHAPE]] מציג את צורת החלק.`,
+     `הרץ את המסלול צעד-צעד או ברצף.`,
+     `ניקוי התצוגה: מחיקת המסלול (PATH ERASE) או מחיקת הצורה (SHAPE ERASE).`,
+     `ב-640T אפשר לעבור לתצוגת נפח במקש [[SOLID MODE]]. בבקר Smooth מזיזים, מסובבים ומגדילים באצבעות על המסך.`]},
+ {id:`l-virtual`, m:`lathe`, c:[`smooth`,`matrix`], cat:`תוכנית`, t:`סימולציית מכונה וירטואלית`,
+  s:[`לפני הבדיקה הגדר לכל כלי את צורת הכלי והמחזיק (TOOL MODEL) במסך [[TOOL DATA]].`,
+     `[[TOOL PATH]] ואז [[VIRTUAL MACHINING]]. בבקר Matrix המתן עד שהודעת CNC BUSY נעלמת.`,
+     `הרץ ברצף או צעד-צעד.`,
+     `בחר תצוגת מכונה מלאה כדי לראות כלים, צריח, תפסנית וקונוס נגדי יחד.`]},
+ {id:`l-layout`, m:`lathe`, c:[`640`], cat:`תוכנית`, t:`שינוי סדר התהליכים (LAYOUT)`,
+  s:[`[[PROGRAM]], בחר מספר תוכנית, [[INPUT]], ואז [[LAYOUT]].`,
+     `בטבלה: מספר התהליך וסוג המחזור (R לקדם, F לגימור), שם התהליך, מספר הכלי וזמן החיתוך.`,
+     `להחלפת סדר: סמן על מחזור, [[CHANGE]] או [[MOVE]], בחר קדם או גימור, הקלד מספר תהליך, [[INPUT]].`,
+     `ROUGH PRIORITY מריץ קודם את כל מעברי הקדם ואחריהם את כל הגימורים. PROGRAM PRIORITY מחזיר לסדר התוכנית.`]},
+ {id:`l-tooldata`, m:`lathe`, c:ALLC, cat:`כלים`, t:`הגדרת כלי בצריח (TOOL DATA)`,
+  s:[`[[TOOL DATA]] בתפריט הראשי. הזז את הסמן לעמדת הצריח.`,
+     `[[EDIT]] ואז שיוך כלי (ASSIGN). ב-640T המקש נקרא [[TOOL EDIT]].`,
+     `הגדר: סוג הכלי, מיקום העיבוד (חיצוני, פנימי, חזית), סוג המחזיק וכיוון הסיבוב, זוויות הכלי, רוחב המחזיק, חומר הכלי ושימוש (קדם, גימור או משותף).`,
+     `לקידוח ולכלים מונעים: קוטר הכלי. לחריצים ולניתוק: עומק החריץ ועובי הפלטה.`,
+     `הגבלת חיי כלי, בדקות או במספר חלקים, מוגדרת בחלון שבצד ימין של המסך.`],
+  n:[`הבקר מציע תנאי חיתוך אוטומטית לפי הנתונים האלה, לכן נתון שגוי כאן הופך לתנאי חיתוך שגויים בתוכנית.`,
+     `במכונות INTEGREX: לפני הזמנת עמדה ריקה ב-MDI יש לבטל את התאמת הכלי, לפי ההוראות.`]},
+ {id:`l-wear`, m:`lathe`, c:ALLC, cat:`כלים`, t:`פיצוי שחיקה ומגבלות (LIST INPUT)`,
+  s:[`[[TOOL DATA]] ואז [[LIST INPUT]].`,
+     `לכל כלי בטבלה: מספר עמדה, אורך מדוד ב-X וב-Z, פיצוי שחיקה ב-X וב-Z, ושחיקה מרבית מותרת.`,
+     `תיקון מידה אחרי מדידת חלק מזינים בעמודת פיצוי השחיקה, לא באורך המדוד.`]},
+ {id:`l-toolfile`, m:`lathe`, c:[`smooth`,`matrix`], cat:`כלים`, t:`ספריית כלי כרסום (TOOL FILE)`,
+  s:[`[[TOOL DATA]] בתפריט הראשי, או [[TOOL FILE]] מתוך תוכנית במצב עריכה.`,
+     `בחר את סוג הכלי: כרסום קצה (END MILL), כרסום פנים (FACE MILL), כלי שיפוע (CHAMFER CUTTER) או כרסום כדורי (BALL END MILL). לכל סוג טבלה משלו.`,
+     `סמן על שורה פנויה, [[INPUT]], והזן קוטר נומינלי, חומר הכלי, אורך להב פעיל ומספר להבים.`],
+  n:[`בתוכנית בוחרים כלי לפי קוטר וחומר, לא לפי מספר. המספר ב-TOOL FILE אינו קשור למספר העמדה בצריח.`,
+     `אפשר להוסיף לקוטר אות מזהה, כדי להבחין בין שני כלים באותו קוטר.`,
+     `מקדחים, מברזים וכלים מרכזיים אחרים מוגדרים רק ב-TOOL DATA.`]},
+ {id:`l-measure`, m:`lathe`, c:ALLC, cat:`כלים`, t:`מדידת כלים בזרוע המדידה (TOOL EYE)`,
+  pre:`תנאי מוקדם: לכלי חייב להיות ערך כלשהו ב-X וב-Z בטבלת TOOL SET שבמסך TOOL DATA. בלי ערך, הצריח לא יזוז ותופיע הודעת CHUCK BARRIER.`,
+  s:[`[[TOOL DATA]], ואז מדידת כלי (TOOL MEASURE). ב-640T עוברים ישר לשלב הבא.`,
+     `הורד את זרוע המדידה לנקודת המדידה (מקש יחידת המדידה, MSR UNIT).`,
+     `**ציר Z:** [[HANDLE]], קרב את חוד הכלי עד כ-5 מ"מ ממרכז החיישן בציר Z.`,
+     `לחץ [[TOOL SET MEASURE]].`,
+     `הזז את ציר Z בכיוון מינוס עד שנשמע צפצוף.`,
+     `הזז בכיוון פלוס עד שנורת החיישן מחליפה מצב. הערך המדוד מופיע במסך.`,
+     `יציאה: העבר את בורר הצירים ל-X, [[HANDLE]], והתרחק בכיוון פלוס בגלגל היד.`,
+     `**ציר X:** אותו תהליך בציר X, והיציאה בציר Z בכיוון פלוס.`,
+     `חזור על המדידה לכל כלי, ואחרי כל החלפת כלי או פלטת חיתוך.`],
+  w:[`ודא שאין שבבים או חומר באזור שאליו הזרוע יורדת.`,
+     `הרחק את הכלי לפני הורדת הזרוע.`,
+     `אל תזיז צירים ליד החיישן לפני שלחצת [[TOOL SET MEASURE]].`]},
+ {id:`l-setup`, m:`lathe`, c:ALLC, cat:`סטאפ ואפס חלק`, t:`סטאפ: לסתות, קונוס נגדי ואפס חלק (Z-OFFSET)`,
+  pre:`מבצעים לכל תוכנית בנפרד, במסך הסטאפ. לפני שמתחילים ודא שמספר התוכנית הנכון מוצג.`,
+  s:[`[[SET UP]] בתפריט הראשי, [[WORK No.]], מספר התוכנית, [[INPUT]].`,
+     `**לסתות:** סמן על מספר הלסת (JAW No.), פתח את ספריית הלסתות ([[CHUCK JAW DATA]]), בחר מקום פנוי, בחר לסת חיצונית (OD) או פנימית (ID), והזן את המידות לפי השרטוט שבצד המסך.`,
+     `חזור למסך הסטאפ, הקלד את מספר הלסת מהספרייה ב-JAW No., [[INPUT]].`,
+     `ב-GRIP DIA הזן את קוטר האחיזה, כלומר קוטר החלק בתוך הלסתות.`,
+     `**קונוס נגדי:** סמן על שדה הקונוס ובחר בשימוש (USE) או לא בשימוש (UNUSE).`,
+     `לא בשימוש: הזן את המרחק מנקודת אפס החלק עד הקונוס, [[INPUT]].`,
+     `בשימוש, בבקרי Smooth ו-Matrix: הבא את הקונוס ידנית עד מגע בחלק (צפצוף), עבור לשדה מיקום הקונוס השני ולמד את המיקום במקש ה-TEACH של הקונוס. ב-640T מזינים את בליטת הקונוס שנמדדה.`,
+     `**אפס חלק:** גע בפני החלק עם כלי מדוד, בגלגל היד. את היציאה מהחומר עושים בציר X בלבד.`,
+     `סמן על [[Z-OFFSET]], לחץ [[TEACH]], הקלד את מרחק חוד הכלי מאפס החלק, [[INPUT]].`,
+     `אמת את הקריאה במסך [[POSITION]] ובדוק ידנית את ההגנות.`],
+  n:[`ב-640T מפעילים או מבטלים את הגנת התפסנית ואת הגנת הקונוס במקשים VALID ו-INVALID.`]},
+ {id:`l-shield`, m:`lathe`, c:[`smooth`,`matrix`], cat:`סטאפ ואפס חלק`, t:`ביטול זמני של Intelligent Safety Shield`,
+  s:[`במחרטות QTN: במסך [[POSITION]] בחר [[SAFETY SHIELD CANCEL]].`,
+     `במכונות INTEGREX: דרך תפריט ה-SAFETY SHIELD (ב-Matrix: שלוש לחיצות על מקש התפריט המשני ממסך POSITION).`,
+     `בטל רק את ההגנה שנדרשת לבדיקה.`,
+     `בסיום החזר את כל ההגנות.`],
+  w:[`מכונה שנשארת בלי הגנת התנגשות אחרי סטאפ היא הסיבה הנפוצה להתנגשות בתנועה ידנית. החזרת ההגנות היא חלק מהנוהל.`]},
+ {id:`l-tps`, m:`lathe`, c:ALLC, cat:`הרצה`, t:`TPS: עצירה באמצע חיתוך וחזרה לאותה נקודה`,
+  s:[`[[FEED HOLD]] בנקודה שבה רוצים לעצור.`,
+     `עבור למצב ידני.`,
+     `לחץ [[TPS]]. הנקודה הראשונה נרשמת.`,
+     `הרחק את הכלי לנקודה הבאה ולחץ שוב [[TPS]]. אפשר לרשום עד 5 נקודות.`,
+     `**חזרה:** [[AUTO]] (ודא שהנורה דולקת), סגור דלת, [[CYCLE START]]. הכלי נע במהיר עד הנקודה השנייה וממשיך בקידמה שהייתה לפני העצירה.`],
+  w:[`אין ללחוץ [[RESET]] בין העצירה לחזרה. האיפוס מוחק את הנקודות שנרשמו.`]},
+ {id:`l-vfc`, m:`lathe`, c:ALLC, cat:`הרצה`, t:`VFC: עדכון תנאי חיתוך תוך כדי ריצה`,
+  s:[`בזמן ריצה אוטומטית של תוכנית MAZATROL שנה את הקידמה או את המהירות בבוררי ה-override.`,
+     `לחץ [[VFC]]. הנורה במקש נדלקת.`,
+     `בסוף מחזור הכלי הנורה כבית והערכים החדשים נכתבים לתוכנית.`,
+     `החזר את הבורר ל-100%.`],
+  n:[`כל שינוי נוסף באותו מחזור (קדם או גימור) דורש לחיצה נוספת על [[VFC]].`]},
+ {id:`l-restart`, m:`lathe`, c:ALLC, cat:`הרצה`, t:`RESTART: התחלה מתהליך נבחר`,
+  s:[`במסך [[POSITION]], כשמספר התוכנית הנכון מוצג, לחץ [[RESET]].`,
+     `[[RESTART]]. נפתח חלון.`,
+     `בחר בסמן את התהליך שממנו מתחילים. R מציין קדם, F מציין גימור. [[INPUT]].`,
+     `REPEAT TIMES משמש להתחלה מחלק מסוים בסדרה. לדילוג לחץ [[INPUT]].`,
+     `ב-M CODE אפשר להזין קוד M שיופעל בהתחלה, למשל M8 לקירור.`,
+     `[[CYCLE START]].`],
+  w:[`המכונה מתחילה לעבוד מיד עם הלחיצה על [[CYCLE START]].`]},
+ {id:`l-single`, m:`lathe`, c:ALLC, cat:`הרצה`, t:`SINGLE PROCESS: הרצת תהליך אחד בלבד`,
+  s:[`במסך [[POSITION]], כשמספר התוכנית מוצג, לחץ [[SINGLE PROCESS]].`,
+     `בחר את התהליך (R או F), [[INPUT]].`,
+     `[[CYCLE START]].`],
+  n:[`שימושי למעבר גימור נוסף אחרי מדידה, או למעבר הברגה אחרון.`],
+  w:[`המכונה מתחילה לעבוד מיד.`]},
+ {id:`l-usb`, m:`lathe`, c:ALLC, cat:`קבצים וגיבוי`, t:`שמירה וטעינה של תוכניות`,
+  s:[`הכנס התקן USB (ב-640T: דיסקט בכונן A).`,
+     `[[DATA I/O]], ואז [[USB]] (ב-640T: [[FLOPPY]]).`,
+     `בחר תיקייה ([[DIR SELECT]]), למשל לפי שם לקוח או חלק, [[INPUT]].`,
+     `**שמירה:** SAVE, הקלד מספרי תוכניות או בחר פרמטרים, [[INPUT]], [[START]].`,
+     `**טעינה:** LOAD, הקלד מספרי תוכניות או בחר פרמטרים, [[INPUT]], [[START]].`],
+  w:[`ב-640T: שמירה לתיקייה שכבר יש בה תוכניות מוחקת את התוכניות הקיימות ומשאירה רק את החדשה. מגבלה של 32 תוכניות בתיקייה.`],
+  n:[`אפשר לשמור גם את פרמטרי TOOL FILE ו-TOOL DATA. ההוראות ממליצות לגבות אותם מעת לעת.`,
+     `המקש [[TAB]] עובר בין החלונות.`]},
+
+ /* ===== מרכז עיבוד ===== */
+ {id:`m-new`, m:`mc`, c:ALLC, cat:`תוכנית`, t:`פתיחת תוכנית חדשה`,
+  s:[`[[PROGRAM]] בתפריט הראשי.`,
+     `[[WORK No.]], הקלד מספר תוכנית, [[INPUT]]. אם התוכנית קיימת, היא נפתחת.`,
+     `ודא שמפתח העריכה במצב ENABLE.`,
+     `בחר [[MAZATROL]] או [[EIA/ISO]].`,
+     `בסוף כל UNIT לחץ [[SHAPE END]]. בסוף התוכנית הוסף יחידת [[END]].`,
+     `[[PROGRAM COMPLETE]] בתפריט המשני.`]},
+ {id:`m-check`, m:`mc`, c:[`smooth`,`640`], cat:`תוכנית`, t:`בדיקות גרפיות של הצורה`,
+  s:[`**מישור XY ליחידה אחת:** סמן על ה-UNIT שבו מוגדרת הצורה, לחץ על בדיקת המישור (PLANE CHECK), [[INPUT]]. לחיצה נוספת מחזירה לתוכנית.`,
+     `**הצורה כולה:** סמן בתחילת ה-UNIT, [[SHAPE CHECK]], ואז צעד-צעד או ברצף.`,
+     `**החלפת מבט:** בתוך SHAPE CHECK לחץ [[PLANE CHANGE]] ובחר מבט.`,
+     `**הגדלה:** [[SCALE CHANGE]], הזז את הסמן לאזור, הקלד קנה מידה, [[INPUT]].`]},
+ {id:`m-edit`, m:`mc`, c:[`smooth`,`640`], cat:`תוכנית`, t:`עריכה: הוספה, מחיקה והעתקה`,
+  s:[`**הוספת שורה:** סמן במקום, תפריט משני, [[INSERT]], אישור, הזן את השורה.`,
+     `**הוספת UNIT:** סמן בתחילת ה-UNIT שלפניו מוסיפים, [[INSERT]], אישור, [[SHAPE END]], והזן את היחידה החדשה.`,
+     `**מחיקה:** סמן על שורה או על תחילת UNIT, תפריט משני, [[ERASE]], אישור. ב-Smooth אפשר לסמן כמה שורות או יחידות יחד.`,
+     `**מחיקת ערך:** [[CANCEL]].`,
+     `**העתקת UNIT:** סמן ביעד, העתקת יחידה (UNIT COPY), מספר תוכנית המקור, [[INPUT]], מספר ה-UNIT, [[INPUT]].`,
+     `**העתקת צורה:** סמן במקום הגדרת הצורה, [[SHAPE COPY]], מספר ה-UNIT שממנו מעתיקים, [[INPUT]].`],
+  n:[`אחרי כל עריכה לחץ [[PROGRAM COMPLETE]].`]},
+ {id:`m-path`, m:`mc`, c:ALLC, cat:`תוכנית`, t:`בדיקת מסלול הכלי וסימולציה`,
+  s:[`סיים את העריכה ב-[[PROGRAM COMPLETE]], ואז [[TOOL PATH]].`,
+     `[[PART SHAPE]] מציג את החלק.`,
+     `הרץ את המסלול ברצף או צעד-צעד.`,
+     `**640M:** [[SOLID MODE]] לתצוגת נפח, עם סיבוב והזזה של החלק.`,
+     `**Smooth ו-Matrix:** [[VIRTUAL MACHINING]]. סימולציה רציפה מראה את החיתוך בחומר, וסימולציית מכונה מראה את תנועת הכלי בחלל המכונה עם השולחן והמחסנית.`,
+     `לבדיקה החל מיחידה מסוימת (Smooth): בתפריט המשני של מסך המסלול בחר התחלה מחדש של המסלול, סמן על היחידה, [[INPUT]].`],
+  n:[`קו צהוב מקווקו הוא תנועה מהירה (G00). קו צהוב רציף הוא תנועה בקידמת עבודה (G01).`]},
+ {id:`m-toolfile`, m:`mc`, c:[`smooth`,`640`], cat:`כלים`, t:`ספריית כלי כרסום (TOOL FILE)`,
+  s:[`[[TOOL DATA]] בתפריט הראשי, או [[TOOL FILE]] מתוך תוכנית.`,
+     `בחר סוג כלי: END MILL, FACE MILL, CHAMFER CUTTER או BALL END MILL.`,
+     `סמן על שורה, [[INPUT]], והזן קוטר נומינלי, חומר הכלי, אורך להב פעיל ומספר להבים.`,
+     `לכלי כבד סמן את האפשרות המתאימה (ב-Smooth: כלי כבד).`],
+  n:[`הנתונים האלה קובעים את מהירות החיתוך, הקידמה וגודל השבב שהבקר מציע.`,
+     `בתוכנית בוחרים כלי לפי קוטר וחומר. המספר בספרייה אינו קשור למספר התא במחסנית.`,
+     `אין צורך למחוק כלי מהספרייה כשהוא יוצא מהמחסנית, אלא אם לא ישתמשו בו שוב.`,
+     `מקדחים ומברזים מוגדרים רק ב-TOOL DATA.`]},
+ {id:`m-tooldata`, m:`mc`, c:ALLC, cat:`כלים`, t:`הגדרת כלי במחסנית (TOOL DATA)`,
+  s:[`[[TOOL DATA]] בתפריט הראשי.`,
+     `במחסנית אקראית (random ATC) בלבד: הקלד קודם את מספר התא, [[INPUT]].`,
+     `הזז את הסמן לעמודת שם הכלי בשורה הרצויה.`,
+     `[[EDIT]], ואז שיוך כלי (ASSIGN), ובחר את סוג הכלי.`,
+     `הזן את הנתונים: קוטר נומינלי, קוטר בפועל, אורך מדוד, פיצוי אורך, סוג מחזיק המברז, מגבלות עומס וסל"ד, וחיי כלי.`],
+  n:[`קוטר נומינלי הוא שם הכלי. את פיצוי הקוטר והשחיקה מזינים בקוטר בפועל (ACT).`,
+     `מספר הכלי חייב להתאים למספר התא במחסנית, חוץ ממחסנית אקראית.`,
+     `למקדחים הבקר מפצה אוטומטית על חוד בזווית 120 מעלות.`,
+     `מברז: TAP FIXED למחזיק קשיח, TAP FLOATING למחזיק צף.`,
+     `לכלי גדול אפשר לחסום את התאים הסמוכים.`],
+  w:[`ב-640M: חיפוש כלי כשהסמן עומד בעמודת האורך רושם את הקוטר שהוקלד כאורך הכלי. זה עלול לגרום להתנגשות.`]},
+ {id:`m-layout`, m:`mc`, c:[`smooth`,`640`], cat:`כלים`, t:`סידור כלים לתוכנית (TOOL LAYOUT)`,
+  pre:`בצד CURRENT מוצג מצב המחסנית הנוכחי. בצד NEXT מופיעים הכלים שהתוכנית דורשת.`,
+  s:[`[[TOOL LAYOUT]] בתפריט הראשי, הקלד מספר תוכנית, [[INPUT]].`,
+     `[[PKNO. SHIFT]] ואז [[INPUT]]. כלים שמופיעים באדום כבר מוגדרים ונמצאים במחסנית.`,
+     `לכל כלי בלי מספר: סמן עליו, הקלד מספר תא פנוי, [[INPUT]].`,
+     `[[LAYOUT FINISH]] ואז [[INPUT]]. ודא שהכלים החדשים מופיעים בצד CURRENT.`,
+     `מדוד כל כלי חדש.`,
+     `**כלי רזרבי:** אחרי הסידור סמן על הכלי שיוחלף, הוספת כלי רזרבי (SPARE T), [[INPUT]], הקלד מספר תא לכלי הרזרבי, [[INPUT]], ואז [[LAYOUT FINISH]].`],
+  w:[`אין לתת לכלי חדש מספר תא שתפוס. הכלי הקיים נמחק.`,
+     `מחיקת כלי מצד CURRENT מוחקת גם את נתוניו ב-TOOL DATA.`,
+     `[[LAYOUT CANCEL]] עם הקוד 9999 מוחק את כל הכלים ונתוניהם.`]},
+ {id:`m-len`, m:`mc`, c:ALLC, cat:`כלים`, t:`מדידת אורך כלי`,
+  s:[`**כלים מרכזיים** (מקדחים, מברזים, כרסומים עד קוטר 25 מ"מ): [[TOOL DATA]], [[MDI]], מדידה אוטומטית (TOOL MSR AUTO), מספר הכלי, [[INPUT]], [[CYCLE START]].`,
+     `**כלים לא מרכזיים** (שאר הכרסומים): [[TOOL DATA]], [[MDI]], [[TOOL CHANGE]], מספר הכלי, [[INPUT]], [[CYCLE START]].`,
+     `במכונה עם יחידת מדידה מכוסה: הוצא את היחידה (MSR UNIT OUT) ולחץ [[CYCLE START]].`,
+     `עבור למצב ידני, הבא שן חותכת אל מעל יחידת המדידה, והתרחק בציר Z.`,
+     `[[MDI]], מדידה חצי אוטומטית (TOOL MSR SEMI AUTO), אשר את הכלי שבספינדל, [[CYCLE START]].`,
+     `**מדיד לייזר** (Smooth ו-Matrix): [[MEMORY]], בחר ב-[[WORK No.]] את תוכנית המדידה, [[CYCLE START]], ובדוק את הערך בעמודת LENGTH ב-TOOL DATA.`],
+  n:[`בהתקנה טיפוסית תוכנית 1 מודדת אורך ותוכנית 2 מודדת קוטר. מספרי התוכניות נקבעים בהתקנה, לכן ודא במכונה שלך.`]},
+ {id:`m-mdi-tc`, m:`mc`, c:[`smooth`,`matrix`], cat:`כלים`, t:`החלפת כלי ידנית ועדכון הכלי שבספינדל`,
+  s:[`**החלפה:** [[MDI]], [[TOOL CHANGE]], מספר הכלי, [[INPUT]], [[CYCLE START]]. המתן עד שהנורה הירוקה כבית.`,
+     `**עדכון מספר הכלי שבספינדל:** [[MDI]], תפריט משני, [[SP. TOOL No. SET]], הקלד מספר (0 לספינדל ריק), ובדוק שהמספר התעדכן במסך.`]},
+ {id:`m-wpc`, m:`mc`, c:[`smooth`,`640`], cat:`סטאפ ואפס חלק`, t:`אפס חלק בתוכנית MAZATROL (WPC)`,
+  pre:`הכלי שנוגעים איתו חייב להיות מוגדר ומדוד. ודא שהוא הכלי שמוצג בבקר.`,
+  s:[`[[PROGRAM]], [[WORK No.]], מספר התוכנית, אישור.`,
+     `[[WPC MSR]], ואז [[WPC SEARCH]] ו-[[INPUT]]. הסמן עובר ל-X.`,
+     `הזז את הכלי המדוד בציר X עד מגע בחומר.`,
+     `[[TEACH]]. הקלד את מרחק מרכז הכלי מנקודת האפס, כלומר רדיוס הכלי ועוד כל מרווח שרוצים, עם הסימן לפי הכיוון. [[INPUT]].`,
+     `חזור על הפעולה לשאר הצירים.`],
+  n:[`אפס המכונה קבוע. הפעולה הזו מודדת את המרחק ממנו עד אפס החלק שהמתכנת בחר.`,
+     `כשנוגעים בקצה החיובי של החלק, הערך מוזן בסימן שלילי.`]},
+ {id:`m-g54`, m:`mc`, c:[`smooth`,`matrix`], cat:`סטאפ ואפס חלק`, t:`קביעת G54 עד G59 (TEACH)`,
+  s:[`לחץ פעמיים על מקש התפריט הראשי כדי להגיע למסך [[WORK OFFSET]].`,
+     `הזז את הסמן ל-X, Y או Z במערכת הרצויה.`,
+     `[[TEACH]], או הקלד ערך ידנית. [[INPUT]].`,
+     `השווה לערכי המכונה שמוצגים בצד המסך.`]},
+ {id:`m-circle`, m:`mc`, c:[`smooth`,`matrix`], cat:`סטאפ ואפס חלק`, t:`מציאת מרכז עיגול עם חיישן מגע`,
+  s:[`עבור למצב ידני ולחץ פעמיים על [[MEASURE]] בתפריט הראשי.`,
+     `בחר מדידת עיגול, חיצוני או פנימי.`,
+     `קרב את החיישן וגע בחומר בשלוש נקודות, במקשי ה-JOG.`,
+     `בחר לאיזו מערכת (G54 עד G59) להעתיק את התוצאה, העתק אותה, ואשר ב-[[WRITE]].`]},
+ {id:`m-run`, m:`mc`, c:ALLC, cat:`הרצה`, t:`טעינת תוכנית והרצה`,
+  s:[`עבור למסך [[POSITION]].`,
+     `[[MEMORY]], וודא שהנורה דולקת.`,
+     `[[WORK No.]], מספר התוכנית, [[INPUT]].`,
+     `ודא שמספר התוכנית מוצג, ושהכלי שבספינדל תואם למספר הכלי שבמסך.`,
+     `סגור דלת ולחץ [[CYCLE START]].`]},
+ {id:`m-restart`, m:`mc`, c:[`smooth`,`640`], cat:`הרצה`, t:`RESTART בתוכנית MAZATROL`,
+  s:[`עבור למסך COMMAND, לחץ [[RESET]], וודא שמספר התוכנית הראשית מוצג.`,
+     `[[RESTART]]. נפתח חלון.`,
+     `הזן את מספר התוכנית (ראשית או תת-תוכנית), את מספר ה-UNIT ואת מספר הכלי בתוך היחידה. אחרי כל ערך [[INPUT]].`,
+     `אם מתחילים בתוך תת-תוכנית, הזן גם באיזו קריאה שלה להתחיל.`,
+     `הנמך את המהיר ולחץ [[CYCLE START]].`],
+  w:[`אין ללחוץ [[RESET]] אחרי שהגדרת את נקודת ההתחלה ולפני ההפעלה.`]},
+ {id:`m-eia-restart`, m:`mc`, c:[`smooth`,`matrix`], cat:`הרצה`, t:`התחלה משורה נבחרת בתוכנית EIA/ISO`,
+  s:[`במצב אוטומטי לחץ פעמיים על מקש התפריט הראשי ובחר [[EIA MONITOR]].`,
+     `מצא את השורה בעזרת מקשי החיפוש, או הקלד את מספר ה-N שלה, [[INPUT]].`,
+     `פתח את התפריט המשני ולחץ [[RESTART 2 NONMODAL]]. השורה מסומנת.`,
+     `[[CYCLE START]].`],
+  w:[`המכונה מתחילה לעבוד מיד. בהתחלה לא-מודאלית הבקר אינו משחזר את המצב שלפני השורה: ודא בעצמך שהכלי הנכון בספינדל, שהספינדל והקירור פועלים, ושמערכת הצירים והפיצויים נכונים.`]},
+ {id:`m-tps`, m:`mc`, c:[`smooth`,`640`], cat:`הרצה`, t:`TPS: עצירה באמצע חיתוך וחזרה לאותה נקודה`,
+  s:[`[[FEED HOLD]] בנקודת העצירה, ועבור למצב ידני.`,
+     `[[TPS]] רושם את הנקודה הראשונה.`,
+     `הרחק את הכלי ולחץ [[TPS]] בכל נקודת ביניים, עד 5 נקודות.`,
+     `**חזרה:** [[MEMORY]] (נורה דולקת), דלת סגורה, [[CYCLE START]]. הכלי נע במהיר עד הנקודה השנייה וממשיך בקידמה שלפני העצירה.`],
+  w:[`אין ללחוץ [[RESET]] בין העצירה לחזרה.`]},
+ {id:`m-vfc`, m:`mc`, c:[`smooth`,`640`], cat:`הרצה`, t:`VFC: עדכון תנאי חיתוך תוך כדי ריצה`,
+  s:[`שנה את הקידמה או את המהירות בזמן ריצה אוטומטית.`,
+     `לחץ [[VFC]]. הנורה במקש נדלקת באדום.`,
+     `בסוף מחזור הכלי הנורה כבית, התנאים נכתבים לתוכנית והתצוגה חוזרת ל-100%.`],
+  n:[`כל שינוי נוסף באותו מחזור כלי דורש לחיצה נוספת על [[VFC]].`]},
+ {id:`m-usb`, m:`mc`, c:[`smooth`,`640`], cat:`קבצים וגיבוי`, t:`שמירה וטעינה של תוכניות`,
+  s:[`הכנס התקן USB וודא שהוא מזוהה (ב-640M: דיסקט בכונן A).`,
+     `[[DATA I/O]], ואז [[USB]] (ב-640M: [[FLOPPY]]).`,
+     `בחר תיקייה ([[DIR SELECT]]), [[INPUT]].`,
+     `**שמירה:** SAVE, מספרי התוכניות או פרמטרים, [[INPUT]], [[START]].`,
+     `**טעינה:** LOAD, מספרי התוכניות או פרמטרים, [[INPUT]], [[START]].`],
+  w:[`ב-640M: שמירה לתיקייה שכבר יש בה תוכניות מוחקת את הקיימות. מגבלה של 32 תוכניות בתיקייה.`],
+  n:[`גבה מעת לעת גם את פרמטרי TOOL FILE ו-TOOL DATA.`,
+     `ממסך קובצי התוכניות אפשר לשמור עמוד שלם של תוכניות בלי להקליד מספרים.`]}
+];
+
+D.procNote = `שמות המקשים כתובים כפי שהם מופיעים על המסך באנגלית. ייתכנו הבדלי ניסוח קלים בין גרסאות בקר. אלה כרטיסי עזר מקוצרים: הנוהל המלא נמצא בספר ההפעלה של המכונה, והוא הקובע.`;
+
+/* ---------- אזעקות, לפי רשימות האזעקות של היצרן לבקרי MAZATROL MATRIX. הניסוח בעברית הוא סיכום, והספר של המכונה קובע. ---------- */
+D.alarmRanges = [
+ {a:1, b:99, a2:1000, b2:1099, n:`מערכת והינע`, en:`System / Drive`, sev:`crit`, d:`תקלות חומרה, סרוו, ספינדל, מיקום מוחלט וסוללה. רובן דורשות טכנאי. רשום את המספר שבסוגריים.`},
+ {a:100, b:199, a2:1100, b2:1199, n:`בקרת מכונה (CNC)`, en:`CNC machine control`, sev:`warn`, d:`גבולות מהלך, נעילות, חזרה לנקודת ייחוס, הגנות תפסנית וקונוס, מדידה. את רובן המפעיל פותר.`},
+ {a:200, b:399, a2:1200, b2:1399, n:`בקרת מכונה (PLC)`, en:`PLC machine control`, sev:`warn`, d:`לחץ הידראולי, אוויר, סיכה, תפסנית, דלת, מחליף כלים, צריח. הרשימה שונה מדגם לדגם, ונמצאת בספר המכונה.`},
+ {a:400, b:499, a2:1400, b2:1499, n:`הפעלת מסך`, en:`CNC screen operation`, sev:`info`, d:`טעות בהקלדה או בפעולה במסך. לרוב מספיק לתקן את הנתון ולנסות שוב.`},
+ {a:500, b:599, a2:1500, b2:1599, n:`קלט ופלט`, en:`I/O`, sev:`info`, d:`שגיאה בהעברת נתונים: USB, כרטיס, רשת או טייפ.`},
+ {a:600, b:799, a2:1600, b2:1799, n:`תוכנית MAZATROL`, en:`MAZATROL program`, sev:`info`, d:`נתון חסר או סותר בתוכנית MAZATROL. הבקר מציין את היחידה והשורה.`},
+ {a:800, b:999, a2:1800, b2:1999, n:`תוכנית EIA/ISO`, en:`EIA/ISO program`, sev:`info`, d:`שגיאת תחביר או נתון לא חוקי בתוכנית קודי G.`},
+ {a:2100, b:2199, n:`התנגשות`, en:`Interference`, sev:`warn`, d:`Intelligent Safety Shield זיהה התנגשות צפויה בין רכיבי המכונה.`}
+];
+/* sev: crit = לעצור ולקרוא לטכנאי, warn = לבדוק לפני שממשיכים, info = לתקן ולהמשיך */
+D.alarms = [
+ {n:2,  nm:`EMERGENCY STOP`, sev:`crit`, he:`עצירת חירום שמקורה בתקלת חומרה.`, act:`כבה והדלק. אם האזעקה חוזרת נדרש טכנאי להחלפת חומרה או כבלים.`},
+ {n:3,  nm:`EMERGENCY STOP`, sev:`warn`, he:`לחצן עצירת החירום בלוח ההפעלה לחוץ.`, act:`ודא שהסיבה ללחיצה טופלה, שחרר את הלחצן ואפס את הבקר.`},
+ {n:5,  nm:`SYSTEM SOFTWARE ERROR`, sev:`crit`, he:`תוכנת המערכת או התוכנה המותאמת נפגעה.`, act:`פנה לשירות.`},
+ {n:9,  nm:`ABSOLUTE POSITION MALFUNCTION`, sev:`crit`, he:`מערכת המיקום המוחלט איבדה את נתוני המיקום.`, act:`נדרש טכנאי לקביעה מחדש של המיקום המוחלט. אין להריץ תוכניות.`},
+ {n:10, nm:`DETECTOR MALFUNCTION`, sev:`crit`, he:`תקלה בגלאי המיקום המוחלט (אנקודר).`, act:`נדרש טכנאי: החלפת אנקודר או סוללה.`},
+ {n:11, nm:`POSITION REFERENCE MALFUNCTION`, sev:`crit`, he:`המיקום שהגלאי מדווח אינו תואם לקואורדינטות הבקר.`, act:`נדרש טכנאי לקביעה מחדש של המיקום המוחלט.`},
+ {n:12, nm:`ABSOLUTE POSITION WARNING`, sev:`warn`, he:`נתוני מיקום מוחלט חריגים, לרוב בגלל סוללה חלשה.`, act:`הזמן החלפת סוללה לפני שהנתונים הולכים לאיבוד. אל תכבה את המכונה לזמן ממושך עד אז.`},
+ {n:21, nm:`SYSTEM ERROR`, sev:`crit`, he:`תקלת תקשורת עם מגברי ההינע.`, act:`פנה לשירות עם מספר האזעקה ומספרי המשנה.`},
+ {n:22, nm:`AMPLIFIER NOT EQUIPPED`, sev:`crit`, he:`מגבר ללא מתח או ללא אות.`, act:`חשמלאי מוסמך יבדוק כבלים, מחברים ומתח הזנה. אחרת, שירות.`},
+ {n:31, nm:`SERVO MALFUNCTION 1`, sev:`crit`, he:`תקלת סרוו ברמה שמחייבת כיבוי.`, act:`רשום את המספר שבסוגריים ופנה לשירות.`},
+ {n:32, nm:`SERVO PARAMETER MALFUNCTION`, sev:`crit`, he:`פרמטרי סרוו שגויים נשלחו בהדלקה.`, act:`נדרש טכנאי לאיפוס הפרמטרים. כאן גיבוי פרמטרים חוסך זמן.`},
+ {n:33, nm:`SERVO MALFUNCTION 2`, sev:`crit`, he:`תקלת סרוו ברמת איפוס הבקר.`, act:`רשום את המספר הראשון שבסוגריים ופנה לשירות.`},
+ {n:34, nm:`SERVO MALFUNCTION 3`, sev:`crit`, he:`תקלת סרוו ברמת כיבוי המגבר.`, act:`פנה לשירות.`},
+ {n:35, nm:`OVERLOAD`, sev:`warn`, he:`זוהה עומס חריג על ציר.`, act:`בדוק אם הייתה התנגשות. אם לא, הקטן את תנאי החיתוך. אם האזעקה חוזרת בלי סיבה, שירות.`},
+ {n:41, nm:`SPINDLE MALFUNCTION 1`, sev:`crit`, he:`תקלת ספינדל ברמה שמחייבת כיבוי.`, act:`רשום את המספר שבסוגריים ופנה לשירות.`},
+ {n:43, nm:`SPINDLE MALFUNCTION 2`, sev:`crit`, he:`תקלת ספינדל ברמת איפוס הבקר.`, act:`רשום את המספר שבסוגריים ופנה לשירות.`},
+ {n:44, nm:`SPINDLE MALFUNCTION 3`, sev:`crit`, he:`תקלת ספינדל ברמת כיבוי המגבר.`, act:`רשום את המספר שבסוגריים ופנה לשירות.`},
+ {n:52, nm:`BATTERY ALARM`, sev:`warn`, he:`סוללת הגיבוי התרוקנה.`, act:`בדוק שלא אבדו נתונים, גבה תוכניות ופרמטרים, והחלף או טען את הסוללה לפי ספר התחזוקה.`},
+ {n:53, nm:`NC TEMPERATURE WARNING`, sev:`warn`, he:`יחידת הבקרה או לוח ההפעלה מתחממים.`, act:`בדוק מסנני אוויר ומאווררים בארון החשמל ואת טמפרטורת הסביבה. כבה את הבקר לקירור אם צריך.`},
+ {n:57, nm:`NO PLC`, sev:`crit`, he:`תוכנית ה-PLC אינה שמורה בבקר.`, act:`פנה לשירות.`},
+ {n:59, nm:`PLC STOPPED`, sev:`crit`, he:`ה-PLC הפסיק לרוץ.`, act:`פנה לשירות.`},
+ {n:72, nm:`SERVO WARNING`, sev:`warn`, he:`עומס חריג על מנוע סרוו.`, act:`כבה את המכונה, הסר את סיבת העומס, והדלק. אם לא נעלם, שירות.`},
+ {n:82, nm:`SPINDLE WARNING`, sev:`warn`, he:`עומס חריג על מגבר הספינדל.`, act:`כבה את המכונה, הסר את סיבת העומס, והדלק.`},
+
+ {n:101, nm:`SOFT LIMIT`, sev:`warn`, he:`בריצה אוטומטית חוד הכלי חרג מגבול התוכנה של אחד הצירים.`, act:`תקן את התוכנית או את אפס החלק כך שהמסלול יישאר בתוך הגבולות. בדוק גם את אורך הכלי ב-TOOL DATA.`},
+ {n:113, nm:`OVER TRAVEL`, sev:`warn`, he:`ציר הגיע לקצה המהלך.`, act:`הזז את הציר חזרה, במצב ידני, בכיוון ההפוך.`},
+ {n:125, nm:`ILLEGAL AXIS EXISTS`, sev:`warn`, he:`בחזרה לנקודת הייחוס הציר עבר את מתג הקרבה.`, act:`הנמך את מהירות החזרה ובצע שוב חזרה לאפס. אם זה חוזר, שירות.`},
+ {n:126, nm:`AXIS HAS NOT PASSED Z PHASE`, sev:`info`, he:`בחזרה הראשונה לאפס אחרי הדלקה הציר לא עבר את אות ה-Z של הגלאי.`, act:`הרחק את הציר מהאפס בכיוון ההפוך ובצע שוב חזרה לאפס.`},
+ {n:127, nm:`ILLEGAL DIR. FOR ORIGIN RETURN`, sev:`info`, he:`נבחר כיוון שגוי לחזרה ידנית לנקודת הייחוס.`, act:`בחר את הכיוון הנכון, פלוס או מינוס.`},
+ {n:128, nm:`OUTSIDE INTERLOCK AXIS`, sev:`warn`, he:`ציר נעול כי אות נעילה חיצוני פעיל.`, act:`מצא ושחרר את תנאי הנעילה: דלת, מחליף פלטות, רובוט, יחידת מדידה שלא חזרה.`},
+ {n:129, nm:`INSIDE INTERLOCK AXIS`, sev:`warn`, he:`ניתנה פקודת תנועה לציר שנמצא במצב servo-off או נעילה פנימית.`, act:`בטל את מצב ה-servo-off.`},
+ {n:131, nm:`CUTTING FEED OVERRIDE ZERO`, sev:`info`, he:`בורר ה-override של קידמת החיתוך עומד על 0.`, act:`סובב את הבורר לערך גדול מ-0. אם הוא כבר לא על 0, יש קצר בקו האות.`},
+ {n:132, nm:`FEEDRATE ZERO`, sev:`info`, he:`הקידמה הידנית עומדת על 0 בזמן קידמת חיתוך או dry run.`, act:`הגדל את הקידמה הידנית.`},
+ {n:133, nm:`STOP SPINDLE`, sev:`warn`, he:`הספינדל לא התחיל להסתובב אחרי פקודת הפעלה.`, act:`בדוק שאין נעילה (תפסנית פתוחה, דלת). אם אין, שירות: מגבר ספינדל או אנקודר.`},
+ {n:134, nm:`SPINDLE ROTATION EXCEEDED`, sev:`warn`, he:`מהירות הספינדל חרגה מהמגבלה.`, act:`הנמך את המהירות ובדוק את מגבלת הסל"ד בתוכנית ואת המגבלה של התפסנית.`},
+ {n:135, nm:`BLOCK START INTERLOCK`, sev:`warn`, he:`נעילה שמונעת תחילת בלוק פעילה.`, act:`בדוק מה המכונה ממתינה לו: סיום החלפת כלי, אישור יחידה חיצונית. אם אין סיבה נראית, שירות.`},
+ {n:136, nm:`CUTTING BLOCK START INTERLOCK`, sev:`warn`, he:`נעילה שמונעת תחילת בלוק חיתוך פעילה.`, act:`בדוק שהספינדל הגיע למהירות ושאין תנאי נעילה. אם אין סיבה נראית, שירות.`},
+ {n:137, nm:`DYNAMIC COMPENSATION EXCEEDED`, sev:`warn`, he:`הפיצוי הדינמי עולה על 3 מ"מ.`, act:`קבע את אפס החלק כך שהמרחק ממרכז הסיבוב של השולחן לא יעלה על 3 מ"מ, או מרכז את החלק.`},
+ {n:140, nm:`ILLEGAL REFERENCE RETURN No.`, sev:`info`, he:`התבקשה חזרה לנקודת ייחוס שנייה לפני שבוצעה חזרה לראשונה.`, act:`בצע קודם חזרה לנקודת הייחוס הראשונה.`},
+ {n:145, nm:`REQUIRE ABSOLUTE RECOVERY`, sev:`crit`, he:`נתוני המיקום המוחלט אבדו או שיש תקלה בגלאי.`, act:`נדרש טכנאי לשחזור נקודת האפס.`},
+ {n:146, nm:`NOT AUTO MODE`, sev:`info`, he:`נלחץ CYCLE START כשהמכונה לא במצב אוטומטי.`, act:`בחר מצב אוטומטי (MEMORY או AUTO) ולחץ שוב.`},
+ {n:148, nm:`CHUCK BARRIER`, sev:`warn`, he:`הכלי נכנס לאזור המוגן סביב התפסנית.`, act:`בדוק נתוני לסתות וקוטר אחיזה במסך הסטאפ, ואת אורכי הכלי ב-TOOL DATA. כלי בלי ערך X ו-Z גורם לאזעקה הזו. בריצה אוטומטית תקן את התוכנית.`},
+ {n:149, nm:`TAILSTOCK BARRIER`, sev:`warn`, he:`הכלי נכנס לאזור המוגן של הקונוס הנגדי.`, act:`תקן את התוכנית. אם היא נכונה, בדוק את נתוני הכלי ואת נתוני הקונוס במסך הסטאפ.`},
+ {n:150, nm:`WORK PIECE BARRIER`, sev:`warn`, he:`החלקים שבשני הספינדלים עלולים להתנגש.`, act:`תקן את התוכנית ובדוק את נתוני ההגנות.`},
+ {n:155, nm:`BARRIER TURRET/TOOL HEAD`, sev:`warn`, he:`אזורי ההגנה של הצריח העליון והתחתון נחתכים.`, act:`תקן את התוכנית כך ששני הצריחים לא ייכנסו לאותו אזור באותו זמן.`},
+ {n:156, nm:`ILLEGAL MEASURING SENSOR SIGNAL`, sev:`info`, he:`אות חיישן המדידה כבר פעיל בזמן ההכנה למדידה.`, act:`נקה את החיישן, הרחק את הכלי, והתחל את המדידה מחדש.`},
+ {n:157, nm:`MEASURED RESULT MALFUNCTION`, sev:`warn`, he:`מדידות חוזרות אינן בתוך הטולרנס.`, act:`נקה את הכלי ואת החיישן. בדוק את אורך החיישן ב-TOOL DATA ואת ההידוק שלו.`},
+ {n:164, nm:`ILLEGAL CMD SAFE OPER SYS ALARM`, sev:`warn`, he:`ניתנה פקודת הברגה או הברגה סינכרונית כשהדלת פתוחה ובקרת המהירות הבטוחה פעילה.`, act:`סגור את הדלת.`},
+ {n:167, nm:`ILLEGAL OPER TOOL TIP PT CTRL`, sev:`info`, he:`פעולה ידנית בזמן בקרת חוד כלי (5 צירים).`, act:`אין להתערב ידנית במצב הזה. בטל את המצב לפני התערבות.`},
+ {n:193, nm:`NO TOOL IN MAGAZINE`, sev:`info`, he:`לתא שמוצג במסך POSITION אין נתוני כלי.`, act:`רשום את הכלי ב-TOOL DATA.`},
+
+ {n:401, nm:`ILLEGAL FORMAT`, sev:`info`, he:`הנתון שהוקלד בתבנית לא חוקית, למשל ערך שלילי בשדה שלא מקבל שלילי.`, act:`בטל והקלד מחדש.`},
+ {n:402, nm:`ILLEGAL NUMBER INPUT`, sev:`info`, he:`הערך מחוץ לטווח, או שהתוכנית חסומה לתצוגה.`, act:`מחק והקלד ערך בטווח.`},
+ {n:403, nm:`PROGRAM TOO LARGE`, sev:`info`, he:`התוכנית עברה 2,000 שורות.`, act:`פצל אותה לתוכנית ראשית ותת-תוכניות.`},
+ {n:404, nm:`MEMORY CAPACITY EXCEEDED`, sev:`info`, he:`זיכרון התוכניות מלא.`, act:`גבה ומחק תוכניות שאינן בשימוש.`},
+ {n:405, nm:`PROGRAM No. NOT FOUND`, sev:`info`, he:`מספר התוכנית שנבחר אינו קיים.`, act:`בחר תוכנית קיימת.`},
+ {n:406, nm:`MEMORY PROTECT`, sev:`info`, he:`התוכנית מוגנת מעריכה, או שמפתח ה-PROGRAM LOCK במצב LOCK.`, act:`העבר את המפתח ל-ENABLE.`},
+ {n:407, nm:`DESIGNATED DATA NOT FOUND`, sev:`info`, he:`המספר או המחרוזת שחיפשת אינם בתוכנית.`, act:`בדוק את ערך החיפוש.`},
+ {n:408, nm:`PROGRAM ERROR`, sev:`warn`, he:`תוכן התוכנית בזיכרון נפגע.`, act:`מחק את התוכנית וטען אותה מהגיבוי.`},
+ {n:409, nm:`ILLEGAL INSERTION`, sev:`info`, he:`אי אפשר להוסיף נתונים במקום הזה.`, act:`אין להוסיף שורה לפני היחידה המשותפת. הזז את הסמן.`},
+ {n:410, nm:`ILLEGAL DELETION`, sev:`info`, he:`אי אפשר למחוק את הנתון הזה, למשל את היחידה המשותפת.`, act:`הזז את הסמן לנתון שאפשר למחוק.`},
+ {n:411, nm:`POWER OFF DURING PROGRAM EDIT`, sev:`warn`, he:`החשמל נפל באמצע עריכה, וייתכן שהתוכנית נפגעה.`, act:`עבור על התוכנית ותקן לפני הרצה.`},
+ {n:412, nm:`SUB PROGRAM NESTING EXCEEDED`, sev:`info`, he:`קינון תת-תוכניות עמוק מתשע רמות.`, act:`צמצם את הקינון.`},
+ {n:413, nm:`MAX. No. OF REGIST PROG EXCEEDED`, sev:`info`, he:`מספר התוכניות הרשומות עבר את המגבלה (256 בתצורה הרגילה).`, act:`גבה ומחק תוכניות.`},
+ {n:414, nm:`AUTO CALCULATION IMPOSSIBLE`, sev:`info`, he:`הבקר לא הצליח לחשב אוטומטית מהירות או קידמה.`, act:`בדוק את נתוני הכלי ואת חומר הכלי מול חומר החלק, או הזן את הערכים ידנית.`},
+ {n:416, nm:`AUTO PROCESS IMPOSSIBLE`, sev:`info`, he:`נתוני היחידה שגויים ולכן אי אפשר לפתח אוטומטית את רצף הכלים.`, act:`תקן את נתוני היחידה: קוטר, עומק, סוג.`},
+ {n:417, nm:`EDITING PROHIBITED`, sev:`info`, he:`התוכנית נעולה לעריכה בפרמטר.`, act:`בטל את הנעילה לפני העריכה.`},
+ {n:420, nm:`SAME DATA EXISTS`, sev:`info`, he:`מספר תא, מספר תוכנית או מספר עדיפות כפול.`, act:`שנה לאחד פנוי.`},
+ {n:423, nm:`MAX NUMBER OF TOOLS EXCEEDED`, sev:`info`, he:`התוכנית דורשת יותר כלים מהמותר בסידור הכלים.`, act:`צמצם את מספר הכלים בתוכנית.`},
+ {n:424, nm:`ALL POCKET NUMBERS NOT ASSIGNED`, sev:`info`, he:`יש כלי בסידור שעדיין לא קיבל מספר תא.`, act:`הקצה מספר תא לכל הכלים ואז סיים את הסידור.`},
+ {n:426, nm:`PROGRAM DATA MISSING`, sev:`info`, he:`חסרים נתונים ביחידת עיבוד.`, act:`מלא את כל השדות ביחידה.`},
+ {n:427, nm:`MEMORY PROTECT (AUTO MODE)`, sev:`info`, he:`הנתון הזה אינו ניתן להזנה במצב אוטומטי.`, act:`עבור למצב ידני והזן.`},
+ {n:428, nm:`MEMORY PROTECT (AUTO OPERATION)`, sev:`info`, he:`הנתון הזה אינו ניתן להזנה בזמן ריצה אוטומטית.`, act:`המתן לסיום, או אפס והחלף מצב.`},
+ {n:429, nm:`CANNOT PERFORM MEASUREMENT`, sev:`info`, he:`תנאי המדידה אינם מתקיימים: ריצה אוטומטית, אין כלי, או אין נתוני כלי.`, act:`השלם את התנאים ומדוד שוב.`},
+ {n:430, nm:`ILLEGAL TOOL DESIGNATED`, sev:`info`, he:`סוג הכלי אינו מתאים ליחידה הזו.`, act:`בחר סוג כלי מתאים.`},
+ {n:432, nm:`ILLEGAL TOOL No.`, sev:`info`, he:`מספר הכלי אינו קיים.`, act:`הקלד מספר כלי קיים.`},
+ {n:433, nm:`SAME PROGRAM EXISTS`, sev:`info`, he:`התוכנית שנטענת מהתקן חיצוני כבר קיימת בזיכרון.`, act:`בדוק את המספר. שנה מספר או מחק את הישנה אחרי גיבוי.`},
+ {n:434, nm:`NO ASSIGNED TOOL IN TOOL FILE`, sev:`info`, he:`כלי כרסום בתוכנית אינו רשום ב-TOOL FILE.`, act:`רשום את הכלי ב-TOOL FILE באותו קוטר וחומר.`},
+ {n:437, nm:`NO NOM-φ DATA IN PROGRAM`, sev:`info`, he:`לכלי בתוכנית חסר קוטר נומינלי.`, act:`הזן קוטר נומינלי לכל הכלים.`},
+ {n:438, nm:`END UNIT NOT FOUND`, sev:`info`, he:`בתוכנית אין יחידת END.`, act:`הוסף יחידת END בסוף התוכנית.`},
+ {n:439, nm:`MAZATROL PROGRAM DESIGNATED`, sev:`info`, he:`נבחרה תוכנית MAZATROL כמקור להעתקה בזמן עריכת EIA/ISO.`, act:`בחר תוכנית EIA/ISO.`},
+ {n:440, nm:`EIA/ISO PROGRAM DESIGNATED`, sev:`info`, he:`נבחרה תוכנית EIA/ISO במקום שדורש MAZATROL, למשל ב-TOOL LAYOUT.`, act:`בחר תוכנית MAZATROL.`},
+ {n:450, nm:`TOUCH SENSOR NOT IN SPINDLE`, sev:`info`, he:`אין חיישן מגע בספינדל בזמן מדידת קואורדינטות.`, act:`הרכב את חיישן המגע.`},
+ {n:456, nm:`NO TOOL IN SPINDLE`, sev:`info`, he:`אין כלי בספינדל.`, act:`הרכב כלי ונסה שוב.`},
+ {n:458, nm:`INTERFERING TOOL REGISTERED`, sev:`warn`, he:`הכלי עלול להתנגש בכלי שבתא סמוך במחסנית.`, act:`בחר תא שאין לידו כלי מפריע.`},
+ {n:468, nm:`MAINTENANCE CHECK WARNING`, sev:`info`, he:`הגיע מועד של פריט תחזוקה.`, act:`בצע את הבדיקה, ואז אפס את מונה הזמן של הפריט.`},
+ {n:472, nm:`CALCULATION ERROR`, sev:`info`, he:`ביטוי חישוב לא חוקי, למשל חלוקה באפס.`, act:`תקן את הביטוי.`},
+ {n:476, nm:`NO OPTION`, sev:`info`, he:`הפונקציה שהופעלה היא אופציה שלא מותקנת.`, act:`הפונקציה אינה זמינה במכונה הזו.`},
+ {n:484, nm:`INCORRECT SPINDLE TOOL`, sev:`info`, he:`נלחץ לימוד פיצוי אורך כשבספינדל כלי בלי נתוני פיצוי אורך, למשל כלי חריטה.`, act:`בדוק איזה כלי נמצא בספינדל.`}
+];
+/* דוגמאות PLC: שמות בלבד מהרשימה של INTEGREX 300/400-II. מה לבדוק: הנחיה כללית. */
+D.plc = [
+ {n:200, nm:`THERMAL TRIP (EMERGENCY STOP)`, act:`מפסק תרמי של מנוע קפץ. חשמלאי מוסמך יבדוק איזה מפסק ומה גרם לעומס.`},
+ {n:202, nm:`HYDRAULIC PRESSURE DOWN`, act:`בדוק מפלס שמן הידראולי, פעולת המשאבה ודליפות.`},
+ {n:203, nm:`AIR PRESSURE DOWN`, act:`בדוק את אספקת האוויר למכונה ואת מד הלחץ ביחידת האוויר.`},
+ {n:206, nm:`OPEN FRONT DOOR (EMERGENCY STOP)`, act:`סגור את הדלת ובדוק את מתג הדלת.`},
+ {n:215, nm:`CHUCK SYSTEM MALFUNCTION`, act:`בדוק לחץ תפסנית ואת מצב הפתיחה והסגירה.`},
+ {n:260, nm:`SLIDEWAY LUBRICATION ALARM`, act:`בדוק מפלס שמן הסיכה למובילים ומלא באותו סוג שמן.`},
+ {n:270, nm:`SPINDLE ORIENT EXCEED TIME`, act:`אוריינטציית הספינדל לא הסתיימה בזמן. נסה שוב, ואם חוזר, שירות.`},
+ {n:272, nm:`TURRET INDEX EXCEED TIME`, act:`אינדקס הצריח לא הסתיים בזמן. בדוק לחץ הידראולי ושאין שבבים שחוסמים.`},
+ {n:276, nm:`ATC CYCLE EXCEED TIME`, act:`החלפת הכלי לא הסתיימה בזמן. אין להזיז את הזרוע בכוח. פעל לפי נוהל השחזור שבספר המכונה.`},
+ {n:297, nm:`CHUCK PRESSURE DOWN`, act:`בדוק את לחץ התפסנית ואת היחידה ההידראולית.`},
+ {n:300, nm:`START COND. ERR. (DOOR OPEN)`, act:`סגור את הדלת לפני הפעלה.`},
+ {n:327, nm:`NOT IN ATC START POSITION`, act:`הבא את הצירים לנקודת החלפת הכלי.`},
+ {n:377, nm:`COOLANT LEVEL LOW`, act:`מלא נוזל קירור בריכוז הנכון.`}
+];
+
+/* ---------- יחידות MAZATROL ---------- */
+D.units = {
+ mc:[
+  {g:`יחידות מסגרת`, items:[
+   {n:`COMMON (UNo. 0)`, d:`היחידה הראשונה בכל תוכנית.`, f:[[`MAT`,`חומר החלק. לפיו הבקר מציע תנאי חיתוך`],[`INITIAL-Z`,`גובה בטוח מעל אפס החלק, שאליו הכלי חוזר בין פעולות`],[`ATC MODE`,`אופן התנועה לנקודת החלפת הכלי`],[`MULTI MODE`,`עיבוד כמה חלקים זהים באותה העמדה`],[`MULTI FLAG`,`אילו מהחלקים פעילים`],[`PITCH-X / PITCH-Y`,`המרווח בין החלקים`]]},
+   {n:`WPC`, d:`המרחק מאפס המכונה לאפס החלק.`, f:[[`X, Y, Z`,`מיקום אפס החלק`],[`th`,`זווית סיבוב של מערכת הצירים`],[`4`,`מיקום הציר הרביעי`]]},
+   {n:`END`, d:`סוף התוכנית. חובה.`, f:[[`CONTI.`,`חזרה אוטומטית על התוכנית`],[`NUMBER`,`מונה חלקים`],[`ATC`,`החזרת הכלי בסיום`],[`X, Y, Z, 4`,`מיקום הצירים בסיום`]]}
+  ]},
+  {g:`עיבוד נקודות (קדחים)`, items:[
+   {n:`DRILLING`, d:`קידוח. הבקר מפתח לבד רצף: מרכוז, קידוח, ושיפוע אם נדרש.`},
+   {n:`RGH CBOR`, d:`קדח עם שקע לראש בורג.`},
+   {n:`RGH BCB`, d:`קדח עם שקע אחורי.`},
+   {n:`REAMING`, d:`קדח מדויק בריימר. רצף הכלים תלוי בתהליך שלפני הריימר.`},
+   {n:`TAPPING`, d:`הברגה במברז, כולל קדח מקדים ושיפוע.`},
+   {n:`BORING`, d:`קדח מדויק בכלי בורינג. ארבע תצורות: עובר או עיוור, ישר או מדורג.`},
+   {n:`BK-CBOR`, d:`בורינג אחורי.`},
+   {n:`CIRC MIL`, d:`פתיחת קדח גדול בכרסום מעגלי.`},
+   {n:`CBOR-TAP`, d:`הברגה עם שקע.`}
+  ], note:`תבניות מיקום הקדחים: נקודה, קו, ריבוע, רשת, מעגל, קשת ומיתר.`},
+  {g:`עיבוד קו (קונטור)`, items:[
+   {n:`LINE CTR`, d:`הכלי נע כשמרכזו על הקו.`},
+   {n:`LINE RGT / LINE LFT`, d:`הכלי נע מימין או משמאל לקו.`},
+   {n:`LINE OUT / LINE IN`, d:`עיבוד היקף חיצוני או פנימי של צורה סגורה.`},
+   {n:`CHMF RGT / LFT / OUT / IN`, d:`שיפוע לאורך הקו, באותם ארבעה אופנים.`}
+  ]},
+  {g:`עיבוד שטח`, items:[
+   {n:`FACE MIL`, d:`יישור פני החלק בכרסום פנים.`},
+   {n:`TOP EMIL`, d:`יישור פנים בכרסום קצה.`},
+   {n:`STEP`, d:`מדרגה: הורדת חומר סביב צורה שנשארת בולטת.`},
+   {n:`POCKET`, d:`כיס סגור.`},
+   {n:`PCKT MT`, d:`כיס עם אי שנשאר בולט.`},
+   {n:`PCKT VLY`, d:`כיס עם שקע פנימי נוסף.`},
+   {n:`SLOT`, d:`חריץ.`}
+  ], note:`שדות רצף הכלי: TOOL, NOM-φ, APRCH-X/Y (נקודת גישה), TYPE (כיוון הכרסום), ZFD (קידמת הכניסה בציר Z), DEP-Z (עומק למעבר), WID-R (רוחב חיתוך), C-SP (מהירות חיתוך), FR (קידמה), M (קודי M).`},
+  {g:`יחידות נוספות`, items:[
+   {n:`OFFSET`, d:`הזזת מערכת הצירים ליחידות שאחריה.`},
+   {n:`SUB PRO`, d:`קריאה לתת-תוכנית, MAZATROL או EIA/ISO.`},
+   {n:`M CODE`, d:`הפעלת קודי M בין יחידות. מבוצעת פעם אחת, גם בעיבוד כמה חלקים.`},
+   {n:`MMS`, d:`מדידת מיקום החלק בחיישן מגע ועדכון ה-WPC.`},
+   {n:`MANU PRO`, d:`תכנות ידני של תנועות בתוך תוכנית MAZATROL.`},
+   {n:`INDEX`, d:`סיבוב השולחן או הציר הנוסף לפאה אחרת.`},
+   {n:`PALLET CHG`, d:`החלפת פלטה.`}
+  ]}
+ ],
+ lathe:[
+  {g:`יחידות מסגרת`, items:[
+   {n:`COMMON`, d:`היחידה הראשונה. מגדירה את חומר הגלם.`, f:[[`MAT`,`חומר החלק`],[`OD-MAX`,`הקוטר החיצוני הגדול ביותר של הגלם`],[`ID-MIN`,`הקוטר הפנימי הקטן ביותר, לגלם חלול`],[`LENGTH`,`אורך החלק הגמור`],[`RPM`,`סל"ד מרבי מותר. קובע לפי מגבלת התפסנית`],[`FIN-X / FIN-Z`,`תוספת לגימור`],[`WORK FACE`,`עובי החומר שיוסר מפני החלק`]]},
+   {n:`END`, d:`סוף התוכנית, כולל מונה חלקים וחזרה אוטומטית.`}
+  ], note:`אפס התוכנית במחרטה: מפגש ציר הסיבוב עם הפנים הימניים של החלק הגמור.`},
+  {g:`חריטה`, items:[
+   {n:`BAR`, d:`חריטת מוט: חיצונית (OUT), פנימית (IN), פנים (FCE) או גב (BAK). הבקר מחלק לבד למעברי קדם.`},
+   {n:`CPY`, d:`העתקה: לגלם יצוק או מחושל, שבו התוספת קבועה לאורך הקונטור.`},
+   {n:`CNR`, d:`עיבוד פינה: הסרת החומר שנשאר בפינה אחרי כלי קודם.`},
+   {n:`EDG`, d:`יישור פני החלק.`},
+   {n:`THR`, d:`הברגה בכלי חריטה. הבקר מחשב עומק ומספר מעברים.`},
+   {n:`GRV`, d:`חריצים וניתוק.`},
+   {n:`DRL`, d:`קידוח במרכז החלק.`},
+   {n:`TAP`, d:`הברגה במברז במרכז החלק.`},
+   {n:`MNP`, d:`תכנות ידני של תנועות בתוך תוכנית MAZATROL.`}
+  ], note:`שדות נפוצים ביחידת חריטה: CPT-X/Z (נקודת תחילת החיתוך), RV ו-FV (מהירות חיתוך לקדם ולגימור), קידמה, עומק חיתוך, R-TOOL ו-F-TOOL (כלי הקדם וכלי הגימור). בשורות הצורה: SPT (נקודת התחלה), FPT (נקודת סיום), פינות ורדיוסים.`},
+  {g:`כלים מונעים וספינדל משני`, items:[
+   {n:`MDR`, d:`קידוח בכלי מונע, על הפנים או על ההיקף.`},
+   {n:`MGV`, d:`חריץ בכרסום.`},
+   {n:`יחידות קו (LCT / RGT / LFT)`, d:`כרסום קונטור על הפנים או על ההיקף, בצירי C ו-Z או X, או בציר Y אם קיים.`},
+   {n:`TRS`, d:`העברת החלק מהספינדל הראשי למשני.`},
+   {n:`M`, d:`קודי M בין תהליכים.`},
+   {n:`SUB`, d:`קריאה לתת-תוכנית.`}
+  ]}
+ ],
+ note:`שמות היחידות לפי MAZATROL בדורות Fusion, Matrix ו-Smooth. בבקרי Smooth קיימות יחידות ופונקציות נוספות. הרשימה היא מפת דרכים, ופירוט כל שדה נמצא בספר התכנות של הבקר.`
+};
+
+/* ---------- קודי G ---------- */
+D.gM = [
+ [`G00`,`מיקום במהיר`],[`G01`,`אינטרפולציה קווית בקידמה`],[`G02 / G03`,`קשת עם או נגד כיוון השעון`],[`G02.1 / G03.1`,`אינטרפולציה ספירלית`],
+ [`G04`,`השהיה`],[`G05`,`מצב עיבוד מהיר (High-speed machining mode)`],[`G06.1`,`אינטרפולציית ספליין עדין`],[`G06.2`,`אינטרפולציית NURBS`],
+ [`G07.1`,`אינטרפולציה גלילית`],[`G09`,`בדיקת עצירה מדויקת לבלוק אחד`],[`G10 / G11`,`הזנת נתונים מהתוכנית: הפעלה וביטול`],
+ [`G12.1 / G13.1`,`אינטרפולציה בקואורדינטות פולריות: הפעלה וביטול`],[`G15 / G16`,`הזנה בקואורדינטות פולריות: ביטול והפעלה`],
+ [`G17 / G18 / G19`,`בחירת מישור: X-Y, Z-X, Y-Z`],[`G20 / G21`,`אינץ' או מטרי`],[`G22 / G23`,`בדיקת מהלך לפני תנועה: הפעלה וביטול`],
+ [`G27`,`בדיקת נקודת ייחוס`],[`G28`,`חזרה לנקודת ייחוס`],[`G29`,`חזרה מנקודת הייחוס`],[`G30`,`חזרה לנקודת ייחוס שנייה, שלישית או רביעית`],
+ [`G31`,`פונקציית skip (מדידה)`],[`G33`,`חיתוך הברגה`],[`G34.1 / G35 / G36 / G37.1`,`תבניות קדחים: מעגל, קו, קשת, רשת`],[`G37`,`מדידת אורך כלי אוטומטית`],
+ [`G40 / G41 / G42`,`פיצוי רדיוס כלי: ביטול, שמאל, ימין`],[`G41.2 / G42.2`,`פיצוי רדיוס תלת-ממדי: שמאל, ימין`],
+ [`G43 / G44 / G49`,`פיצוי אורך כלי: פלוס, מינוס, ביטול`],[`G43.4 / G43.5`,`בקרת חוד כלי ב-5 צירים: סוג 1 וסוג 2`],
+ [`G50 / G51`,`קנה מידה: ביטול והפעלה`],[`G50.1 / G51.1`,`תמונת ראי: ביטול והפעלה`],[`G52`,`מערכת קואורדינטות מקומית`],[`G53`,`מערכת קואורדינטות המכונה`],
+ [`G54 – G59`,`מערכות קואורדינטות חלק 1 עד 6`],[`G54.1`,`מערכות קואורדינטות חלק נוספות`],[`G54.2`,`בחירת היסט קיבוע (fixture offset)`],
+ [`G60`,`מיקום חד-כיווני`],[`G61`,`מצב עצירה מדויקת`],[`G61.1`,`מצב דיוק גבוה (פיצוי גאומטרי)`],[`G62`,`override אוטומטי בפינות`],[`G63`,`מצב הברגה`],[`G64`,`מצב חיתוך רגיל`],
+ [`G65`,`קריאת מאקרו חד-פעמית`],[`G66 / G66.1 / G67`,`קריאת מאקרו מודאלית A ו-B, וביטול`],[`G68 / G69`,`סיבוב קואורדינטות או המרה תלת-ממדית: הפעלה וביטול`],
+ [`G73`,`קידוח עמוק מהיר`],[`G74`,`הברגה הפוכה`],[`G76`,`בורינג עם הסטת כלי`],[`G80`,`ביטול מחזור קבוע`],
+ [`G81`,`קידוח מרכוז (spot)`],[`G82`,`קידוח`],[`G83`,`קידוח עמוק בנסיגות`],[`G84`,`הברגה במברז`],[`G84.2`,`הברגה סינכרונית`],[`G84.3`,`הברגה סינכרונית הפוכה`],
+ [`G85`,`ריימר`],[`G86 / G88 / G89`,`מחזורי בורינג`],[`G87`,`בורינג אחורי`],
+ [`G90 / G91`,`הזנה מוחלטת או יחסית`],[`G92`,`קביעת מערכת קואורדינטות, או הגבלת מהירות ספינדל`],[`G92.5`,`סיבוב מערכת קואורדינטות החלק`],[`G93`,`קידמה בזמן הפוך`],
+ [`G94 / G95`,`קידמה לדקה או לסיבוב`],[`G96 / G97`,`מהירות היקפית קבועה: הפעלה וביטול`],[`G98 / G99`,`חזרה לגובה ההתחלתי או לנקודת R במחזור קבוע`],
+ [`G130`,`מחזור טורנדו (כרסום ספירלי של קדח)`],[`G136 / G137`,`מאקרו מדידה ומאקרו פיצוי`]
+];
+D.gT = [
+ [`G00`,`מיקום במהיר`],[`G01`,`אינטרפולציה קווית בקידמה`],[`G01.1`,`הברגה עם אינטרפולציית ציר C`],[`G02 / G03`,`קשת עם או נגד כיוון השעון`],[`G04`,`השהיה`],
+ [`G07.1`,`אינטרפולציה גלילית`],[`G10 / G11`,`הזנת נתונים מהתוכנית`],[`G12.1 / G13.1`,`אינטרפולציה פולרית: הפעלה וביטול`],
+ [`G17 / G18 / G19`,`בחירת מישור`],[`G20 / G21`,`אינץ' או מטרי`],[`G27 / G28 / G30`,`בדיקה וחזרה לנקודות ייחוס`],[`G31`,`פונקציית skip`],
+ [`G32`,`חיתוך הברגה, ישרה או קונית`],[`G34`,`הברגה בפסיעה משתנה`],[`G40 / G41 / G42`,`פיצוי רדיוס חוד: ביטול, שמאל, ימין`],
+ [`G43.4 / G43.5`,`בקרת חוד כלי`],[`G50`,`קביעת מערכת קואורדינטות, או הגבלת מהירות ספינדל`],[`G50.2 / G51.2`,`עיבוד מצולע: ביטול והפעלה`],
+ [`G52`,`מערכת קואורדינטות מקומית`],[`G52.5 / G53.5`,`מערכת הקואורדינטות של MAZATROL: ביטול ובחירה`],[`G53`,`מערכת קואורדינטות המכונה`],
+ [`G54 – G59`,`מערכות קואורדינטות חלק`],[`G54.1`,`מערכות נוספות`],[`G61.1`,`מצב דיוק גבוה`],[`G65 / G66 / G67`,`קריאות מאקרו`],
+ [`G68.5 / G69.5`,`המרת קואורדינטות תלת-ממדית: הפעלה וביטול`],
+ [`G70`,`מחזור גימור`],[`G71`,`מחזור קדם אורכי`],[`G72`,`מחזור קדם רוחבי`],[`G73`,`מחזור קדם מקביל לקונטור`],
+ [`G74`,`מחזור חיתוך בנסיגות לאורך`],[`G75`,`מחזור חיתוך בנסיגות לרוחב`],[`G76`,`מחזור הברגה מורכב`],[`G80`,`ביטול מחזור קבוע`],
+ [`G83 / G84 / G85`,`מחזורים חזיתיים: קידוח, הברגה, בורינג`],[`G84.2`,`הברגה סינכרונית חזיתית`],
+ [`G87 / G88 / G89`,`מחזורים על ההיקף: קידוח, הברגה, בורינג`],[`G88.2`,`הברגה סינכרונית על ההיקף`],
+ [`G90`,`מחזור חריטה אורכי`],[`G92`,`מחזור הברגה`],[`G94`,`מחזור חריטה רוחבי`],
+ [`G96 / G97`,`מהירות היקפית קבועה: הפעלה וביטול`],[`G98 / G99`,`קידמה לדקה או לסיבוב`],
+ [`G110 / G111`,`בקרת עיבוד צולב בין מערכות: הפעלה וביטול`],[`G113 / G114.3`,`כרסום הוב: ביטול והפעלה`]
+];
+D.mCodes = [
+ [`M00`,`עצירת תוכנית`],[`M01`,`עצירה אופציונלית`],[`M02`,`סוף תוכנית`],[`M03 / M04 / M05`,`ספינדל: עם כיוון השעון, נגדו, עצירה`],
+ [`M06`,`החלפת כלי, במרכזי עיבוד`],[`M08 / M09`,`קירור: הפעלה וכיבוי`],[`M19`,`אוריינטציית ספינדל`],[`M30`,`סוף תוכנית וחזרה להתחלה`],[`M98 / M99`,`קריאה לתת-תוכנית וחזרה ממנה`]
+];
+D.gNote = `הרשימות לפי טבלאות הקודים של היצרן: מרכזי עיבוד, ו-INTEGREX דור III לחריטה. במכונות ובדורות אחרים ייתכנו הבדלים, בעיקר במחרטות, שבהן קיימות כמה מערכות קודים. קודי M מעבר לבסיסיים שונים ממכונה למכונה ומופיעים ב-M-CODE LIST של המכונה.`;
+
+/* ---------- מבחר הסדרות הנוכחי וציר הזמן ---------- */
+D.lineup = [
+ {g:`רב-תהליכיות`, m3:`integrex`, items:[
+  [`INTEGREX i NEO`,`5 צירים סימולטני, תפסנית 6 עד 12 אינץ'`],[`INTEGREX i-H`,`5 צירים סימולטני`],[`INTEGREX i-150`,`קומפקטית, תפסנית 6 אינץ'`],
+  [`INTEGREX j`,`דגם כניסה, 4 צירים סימולטני`],[`INTEGREX j NEO`,`דגם כניסה חסכוני באנרגיה`],[`INTEGREX i-500`,`אופקית, תפסנית 10 עד 18 אינץ'`],
+  [`INTEGREX e-H`,`לחלקים ארוכים ובקוטר גדול, תפסנית 15 עד 32 אינץ'`],[`INTEGREX i-V`,`אנכית, לחלקים גדולים`,`integrexv`],
+  [`INTEGREX e-V`,`אנכית בעלת שני עמודים`,`integrexv`],[`INTEGREX e-RAMTEC`,`שני עמודים עם ספינדל ראם לקדחים עמוקים`,`integrexv`],[`INTEGREX AG`,`עיבוד ומדידה של גלגלי שיניים`]]},
+ {g:`5 צירים`, m3:`variaxis`, items:[
+  [`VARIAXIS i NEO`,`שולחן נוטה`],[`VARIAXIS i`,`שולחן נוטה, הדגם הנמכר ביותר בקטגוריה`],[`VARIAXIS C`,`דגם כניסה קומפקטי, מוכן לאוטומציה`],
+  [`VARIAXIS j`,`דגם כניסה קומפקטי`],[`VARIAXIS i-300 AWC`,`למגוון רחב בסדרות קטנות, עם אוטומציה`],
+  [`VORTEX i-V`,`ספינדל נוטה בציר B, אנכית`,`bridge5`],[`VORTEX e-V`,`ספינדל נוטה, שני עמודים`,`bridge5`],[`VTC (5 צירים)`,`ספינדל נוטה ושולחן קבוע, לחלקים ארוכים`,`vtc`],
+  [`VORTEX II`,`לתעשיית התעופה, ספינדל נוטה בצירי A ו-B`,`bridge5`],[`VORTEX HORIZONTAL PROFILER`,`פרופילר אופקי מהיר`,`hmc`],
+  [`HCR`,`אופקית מהירה ב-5 צירים`,`hmc`],[`UD`,`לתבניות, דיוק גבוה במיוחד`,`fjv`],[`VERSATECH`,`שני עמודים עם ראש אוניברסלי`,`bridge5`]]},
+ {g:`מחרטות CNC`, m3:`qt`, items:[
+  [`QUICK TURN`,`הדגם הנמכר ביותר`,`qtmsy`],[`QTE`,`דגם חסכוני`],[`QT-PRIMOS`,`מחרטה קומפקטית בשני צירים`],[`SLANT TURN`,`מחרטת צריח לעבודה כבדה`],
+  [`QRX`,`כרסום, צריח עליון וצריח תחתון`,`hqr`],[`TURNING CENTER`,`מיטה שטוחה לחיתוך כבד, גודל בינוני`],[`POWER MASTER`,`מיטה שטוחה לחיתוך כבד, גודל גדול`],
+  [`MULTIPLEX W`,`כרסום, שני ספינדלים ושני צריחים`,`multiplex`],[`DUAL TURN 200`,`שני ספינדלים ושני צריחים`,`multiplex`],
+  [`HQR NEO`,`כרסום, שני ספינדלים ושלושה צריחים`,`hqr`],[`HQR`,`כרסום, שני ספינדלים, צריח עליון ותחתון`,`hqr`],[`MEGA TURN`,`מחרטה אנכית`,`integrexv`]]},
+ {g:`ורטיקליים`, m3:`vmc`, items:[
+  [`VCN`,`הדגם הנמכר ביותר`],[`VCN-460 HDCC`,`בסיס מיציקה מינרלית`],[`MTV`,`קשיחות ומומנט גבוהים לחיתוך כבד`,`vtc`],[`VTC`,`שולחן קבוע, חוסך מקום`,`vtc`],
+  [`SVC`,`שולחן קבוע לחלקים ארוכים, מהירות גבוהה מאוד`,`vtc`],[`UN`,`לקווי ייצור המוני, פלטה 400 על 400 מ"מ`],[`FF-400V/30 L`,`קומפקטית לחלקים קטנים`],
+  [`FJV (BT40 / BT50)`,`שני עמודים, דיוק ופריון`,`fjv`],[`FJV 5 Face`,`שני עמודים, 5 פאות`,`bridge5`],[`FJW`,`5 פאות עם ראש זווית במומנט גבוה`,`bridge5`]]},
+ {g:`הוריזונטליים`, m3:`hmc`, items:[
+  [`HCN NEO`,`חסכוני באנרגיה`],[`HCN`,`הדגם הנמכר ביותר`],[`FF-1250H`,`לחלקים גדולים`],[`MEGA`,`לחומרים קשים לעיבוד`],
+  [`HCN-Q`,`עם ציר קוויל, לחלקים גדולים`],[`µ`,`דיוק גבוה במיוחד`],[`FF`,`לייצור המוני, חוסך מקום`]]},
+ {g:`לייזר, הדפסה והלחמה`, items:[
+  [`STX`,`לייזר סיב עם הזנת שולחן`],[`OPTIPLEX Ez / HP`,`לייזר סיב עם מחליף משטחים`],[`FG-400 NEO / FG-220`,`לייזר לצינורות ולפרופילים`],[`FT-150 NEO / FT-250`,`חיתוך מהיר של צינורות ארוכים`],
+  [`AM`,`ייצור בתוספת חומר, משולב ברב-תהליכיות וב-5 צירים`],[`FSW`,`ריתוך בחיכוך`]], note:`מכונות הלייזר, ההדפסה והריתוך מופיעות כאן לשלמות התמונה. מדריכי ההפעלה שבכלי עוסקים בעיבוד שבבי.`}
+];
+D.timeline = [
+ [`1928`,`מכונת הכלים המסחרית הראשונה`],[`1959`,`מחרטות מהירות ומדויקות, סדרות LA, LB, LC ו-LD`],[`1963`,`תחילת ייצור סדרתי של מחרטות`],
+ [`1968`,`מחרטת ה-NC הראשונה, סדרת MTC`],[`1970`,`מרכז העיבוד הראשון, BTC No. 5`],[`1981`,`MAZATROL T1, בקר שיחתי למחרטות, ומחרטת QUICK TURN 10`],
+ [`1983`,`SLANT TURN 40N ATC Mill Center, מכונה רב-תהליכית`],[`1996`,`FF-510, מרכז עיבוד הוריזונטלי מהיר במיוחד`],[`1997`,`INTEGREX 200Y, רב-תהליכית עם ציר Y`],
+ [`1998`,`בקר MAZATROL FUSION 640`],[`1999`,`VARIAXIS 200, מכונת 5 צירים`],[`2001`,`סדרת INTEGREX e`],[`2002`,`סדרת NEXUS`],
+ [`2005`,`בקר MAZATROL MATRIX, ופונקציות חכמות בכל דגמי INTEGREX 200-IV`],[`2007`,`INTEGREX i-150 הקומפקטית`],[`2014`,`בקר MAZATROL SmoothX`],
+ [`2015`,`בקרי MAZATROL SmoothG ו-SmoothC`],[`2018`,`סדרת INTEGREX AG ו-Smooth Ai spindle`],[`2019`,`סדרת INTEGREX i-H, בקר MAZATROL SmoothAi ו-VARIAXIS C-600`],
+ [`2020`,`בקר MAZATROL SmoothEz, סדרת QTE, FJW ו-VARIAXIS i-800 NEO`],[`2022`,`VCN-460 ו-VCN-600, HCN-4000 NEO ו-HCN-5000 NEO, VARIAXIS i-700 NEO`],
+ [`2024`,`VCN-460 HDCC, FF-400V/30, FF-1250H וסדרת INTEGREX j-200 NEO`],[`2025`,`סדרת INTEGREX i NEO וסדרת QRX`]
+];
+
+/* ---------- תחזוקה ---------- */
+D.maint = [
+ {id:`day`, t:`כל משמרת`, sub:`לפני שמתחילים לעבוד`, items:[
+  [`all`,`מפלס שמן סיכת המובילים. אם הוא מתחת לאמצע הסימון שבמיכל, מלא באותו סוג שמן.`],
+  [`all`,`מדי הלחץ: הידראוליקה ואוויר, בטווח שמסומן על המכונה.`],
+  [`all`,`מפלס נוזל הקירור וריכוזו.`],
+  [`all`,`ניקוי מסנני מיכל הקירור.`],
+  [`all`,`סילוק שבבים מאזור העבודה, מכיסויי המובילים וממסוע השבבים.`],
+  [`all`,`ניגוב שמן, נוזל קירור ושבבים מפני המכונה. במטלית ובמברשת, לא באוויר דחוס.`],
+  [`all`,`האזנה לרעש חריג ממנועים, מתמסורות ומהספינדל.`],
+  [`lathe`,`לחץ התפסנית מתאים לחלק ולסוג הלסתות.`],
+  [`lathe`,`בסוף העבודה: ניקוי גוף התפסנית ומשטחי ההחלקה של הלסתות, וגירוז הלסתות.`],
+  [`mc`,`ניקוי קונוס הספינדל וקונוסי המחזיקים לפני הרכבת כלי.`],
+  [`all`,`אחרי עצירה ארוכה: הרצת חימום לספינדל לפני עבודה במהירות גבוהה.`]
+ ]},
+ {id:`week`, t:`כל שבוע`, sub:`בנוסף לבדיקות היומיות`, items:[
+  [`all`,`מפלס השמן ביחידה ההידראולית.`],
+  [`all`,`בדיקת נזק וניקוי של כיסויי המובילים, המגבים והצינורות.`],
+  [`all`,`ניקוי מסנני האוויר של ארון החשמל.`],
+  [`lathe`,`גירוז יחידת התפסנית.`],
+  [`lathe`,`זרוע המדידה (TOOL EYE): נקייה, נעה חופשי, והחיישן שלם.`],
+  [`mc`,`ניקוי שבבים מהמחסנית ומזרוע החלפת הכלים.`],
+  [`all`,`גיבוי תוכניות חדשות ל-USB.`]
+ ]},
+ {id:`month`, t:`כל חודש`, sub:`או כל 250 שעות עבודה`, items:[
+  [`all`,`ניקוי פנים ארון החשמל ולוחות הבקרה, במתח מנותק. החלפת מסנני המאוורר של מחליף החום אם הם מלוכלכים.`],
+  [`all`,`בדיקת פעולה של כל לחצני עצירת החירום.`],
+  [`all`,`שמן סיכת הספינדל, אם קיים: להשלים בלי לעבור את קו המקסימום.`],
+  [`all`,`פילוס המכונה והידוק אומי הנעילה של רגלי הפילוס.`],
+  [`all`,`מתיחות רצועות. זהירות על האצבעות בין הרצועה לגלגל.`],
+  [`lathe`,`תנועה חלקה של גוף הקונוס הנגדי ושל הקוויל.`],
+  [`lathe`,`הוצאת שבבים מאוסף נוזל הקירור שבראש הספינדל.`],
+  [`all`,`גיבוי פרמטרים, TOOL FILE ו-TOOL DATA.`]
+ ]},
+ {id:`half`, t:`כל חצי שנה`, sub:`או כל 1,500 שעות עבודה`, items:[
+  [`all`,`החלפת שמן הידראולי וניקוי המסנן. רק בשמן שהיצרן מציין.`],
+  [`mc`,`החלפת שמן ביחידת מחליף הכלים, אם היא הידראולית.`],
+  [`all`,`ריקון וניקוי מיכל נוזל הקירור, החזרת פקק הניקוז ומילוי נוזל חדש.`],
+  [`all`,`יחידת האוויר: ניקוז המים ובדיקת אלמנט הסינון.`],
+  [`all`,`בדיקת צינורות הידראוליקה ואוויר: סדקים, שפשוף ודליפות.`],
+  [`all`,`השלמת גריז בנקודות הגירוז, לפי לוחית הסיכה.`],
+  [`all`,`בדיקת זיהום בשמני הסיכה ובשמן ההידראולי. מה שמזוהם, מוחלף.`]
+ ]}
+];
+D.maintNote = `הרשימות מבוססות על תוכניות התחזוקה שבספרי המכונות של היצרן. סוגי השמן, הכמויות והמרווחים המדויקים לדגם שלך נמצאים בספר התחזוקה ובלוחית הסיכה שעל המכונה, והם הקובעים. בבקרים עם Intelligent Maintenance Support הבקר מתריע בעצמו כשמגיע מועד של פריט. אחרי הבדיקה מאפסים את המונה.`;
+D.warmup = {
+ t:`חימום ספינדל`,
+ p:[`ספינדל קר וספינדל חם אינם באותה מידה: המיסבים והציר מתארכים עם החום, והחלקים הראשונים של הבוקר יוצאים שונים.`,
+    `העיקרון: הרצה מדורגת ממהירות נמוכה לבינונית ולגבוהה, כמה דקות בכל שלב, תוך הזזת הצירים לאורך המהלך.`,
+    `דוגמה מקובלת למחרטה: שלושה שלבים של 10 דקות, ב-500, ב-1,500 וב-3,000 סל"ד. המהירויות והזמנים הנכונים לספינדל שלך נמצאים בספר המכונה.`,
+    `אחרי השבתה של כמה ימים מתחילים במהירות נמוכה מאוד ורק אחר כך מריצים את תוכנית החימום.`]
+};
+
+/* ---------- פתרון תקלות לפי תסמין ---------- */
+D.trouble = [
+ {id:`t-start`, t:`לוחצים CYCLE START והמכונה לא מתחילה`, tags:`146 131 132 135 136 300 164`,
+  c:[`המכונה לא במצב אוטומטי (אזעקה 146).`,`בורר הקידמה על 0 (אזעקות 131, 132).`,`דלת פתוחה או מתג דלת תקול.`,`נעילת תחילת בלוק פעילה (135, 136): המכונה ממתינה לסיום פעולה אחרת.`,`התפסנית פתוחה, או שלחץ התפסנית נמוך.`],
+  f:[`בחר [[MEMORY]] או [[AUTO]] וודא שהנורה דולקת.`,`סובב את בוררי ה-override מעל 0.`,`סגור דלת ובדוק שמספר התוכנית הנכון מוצג במסך [[POSITION]].`,`בדוק במסך האזעקות אם יש הודעה נוספת שמסבירה את הנעילה.`]},
+ {id:`t-edit`, t:`אי אפשר לערוך או לשמור תוכנית`, tags:`406 417 427 428`,
+  c:[`מפתח ההגנה על תוכניות במצב LOCK (406).`,`התוכנית נעולה בפרמטר (417).`,`מנסים לערוך במצב אוטומטי או בזמן ריצה (427, 428).`],
+  f:[`העבר את המפתח ל-ENABLE.`,`עבור למצב ידני, או המתן לסוף הריצה.`,`בסיום העריכה לחץ [[PROGRAM COMPLETE]].`]},
+ {id:`t-barrier`, t:`הצריח לא זז, או אזעקת CHUCK BARRIER`, tags:`148 149 barrier`,
+  c:[`לכלי אין ערכי X ו-Z ב-TOOL DATA. זו הסיבה הנפוצה לפני מדידת כלי חדש.`,`נתוני הלסתות או קוטר האחיזה לא עודכנו לחלק הנוכחי.`,`התוכנית באמת מביאה את הכלי קרוב מדי לתפסנית או לקונוס.`],
+  f:[`הזן ערך כלשהו ב-X וב-Z של הכלי בטבלת TOOL SET, ואז מדוד.`,`עדכן את מספר הלסת ואת GRIP DIA במסך [[SET UP]].`,`אם הנתונים נכונים, תקן את התוכנית. אל תבטל את ההגנה כדי לעבור הלאה.`]},
+ {id:`t-limit`, t:`אזעקת SOFT LIMIT או OVER TRAVEL`, tags:`101 113`,
+  c:[`אפס החלק נקבע במקום שגוי.`,`אורך הכלי ב-TOOL DATA שגוי.`,`החלק או הקיבוע גדולים מהמהלך בכיוון הזה.`],
+  f:[`ב-OVER TRAVEL (113): הזז את הציר חזרה ידנית, בכיוון ההפוך.`,`אמת את ה-WPC, ה-Z-OFFSET או ה-G54 מול מיקום החלק בפועל.`,`מדוד שוב את הכלי.`,`בדוק את התוכנית ב-[[TOOL PATH]] לפני הרצה חוזרת.`]},
+ {id:`t-prog`, t:`התוכנית לא עוברת בדיקה: כלי חסר או יחידה חסרה`, tags:`434 437 438 416 426 424`,
+  c:[`כלי כרסום שבתוכנית אינו רשום ב-TOOL FILE (434).`,`לכלי חסר קוטר נומינלי (437).`,`אין יחידת END (438).`,`חסרים נתונים ביחידה (416, 426).`,`ב-TOOL LAYOUT נשאר כלי בלי מספר תא (424).`],
+  f:[`רשום את הכלי ב-TOOL FILE בדיוק באותו קוטר, חומר ואות מזהה שבתוכנית.`,`השלם את השדות החסרים ביחידה שהבקר מצביע עליה.`,`הוסף יחידת END וסיים ב-[[PROGRAM COMPLETE]].`]},
+ {id:`t-chatter`, t:`רעידות (chatter) בכרסום, בעיקר בכיסים עמוקים`, tags:`רעידות ויברציה chatter`,
+  c:[`בליטת כלי ארוכה מדי ביחס לקוטר.`,`עומק או רוחב חיתוך גדולים מדי.`,`מהירות הספינדל יושבת על תדר התהודה של הכלי.`,`אחיזת חלק או קיבוע לא קשיחים.`],
+  f:[`קצר את בליטת הכלי ככל האפשר.`,`עבור לכלי עם פסיעת להבים משתנה.`,`הקטן את העומק והתאם את הקידמה.`,`שנה את מהירות הספינדל ב-10% עד 15% למעלה או למטה ובדוק.`,`עבור לאסטרטגיית כרסום מהיר עם רוחב חיתוך קטן. במחשבון הכרסום רואים איך עובי השבב יורד.`,`בבקרי Smooth: התאם את ה-SMC. בבקר SmoothAi קיים Smooth Ai Spindle לדיכוי רעידות.`]},
+ {id:`t-chips`, t:`שבבים ארוכים שמתלפפים בחריטה`, tags:`שבב שבבים ארוך`,
+  c:[`חומר משיך: אלומיניום, נירוסטה, פלדה דלת פחמן, פלסטיק.`,`קידמה נמוכה מדי לשובר השבבים של הפלטה.`,`עומק חיתוך קטן מדי.`],
+  f:[`בחר פלטה עם שובר שבבים שמתאים לחומר ולעומק.`,`הגדל את הקידמה לתחום העבודה של שובר השבבים.`,`שפר את הקירור: לחץ, כיוון הזרבובית.`,`בבקרי SmoothAi, SmoothG ו-SmoothEz קיימת פונקציית Smooth Oscillation Cutting לשבירת שבבים.`]},
+ {id:`t-drift`, t:`המידה זזה במהלך היום`, tags:`תרמי חום מידה דיוק`,
+  c:[`המכונה לא הגיעה לטמפרטורת עבודה כשנמדד החלק הראשון.`,`טמפרטורת המפעל או נוזל הקירור משתנה.`,`שחיקת כלי.`],
+  f:[`הרץ חימום לפני החלק הראשון, ומדוד אחריו.`,`תקן מידה בפיצוי השחיקה ב-TOOL DATA, לא באפס החלק.`,`ודא שפונקציית הפיצוי התרמי (Thermal Shield) פעילה.`,`הגדר מגבלת חיי כלי כדי שהכלי יוחלף לפני שהמידה בורחת.`]},
+ {id:`t-finish`, t:`טיב שטח גרוע בחריטה`, tags:`Ra טיב שטח גימור`,
+  c:[`קידמה גבוהה מדי ביחס לרדיוס החוד.`,`פלטה שחוקה או שבב שנדבק לחוד.`,`רעידות: בליטה ארוכה, אחיזה חלשה.`,`מהירות חיתוך נמוכה מדי.`],
+  f:[`חשב את הקידמה המרבית לפי טיב השטח הנדרש במחשבון טיב השטח.`,`החלף פלטה, או עבור לרדיוס חוד גדול יותר אם החלק מרשה.`,`עבוד במהירות היקפית קבועה (G96), עם מגבלת סל"ד.`,`תמוך בחלק ארוך בקונוס נגדי.`]},
+ {id:`t-taper`, t:`קוניות בחלק ארוך בחריטה`, tags:`קוניות קונוס מתכופף`,
+  c:[`החלק מתכופף תחת כוח החיתוך.`,`הקונוס הנגדי לא על ציר הספינדל, או שהלחץ שלו לא מתאים.`,`לסתות שחוקות שאוחזות רק בקצה.`,`המכונה לא מפולסת.`],
+  f:[`הקטן עומק וקידמה במעבר הגימור.`,`השתמש בקונוס נגדי, ובחלקים ארוכים מאוד גם בלונטה.`,`חרוט מחדש לסתות רכות לקוטר האחיזה.`,`קוניות קבועה שאינה תלויה בחלק מצביעה על פילוס או יישור: עניין לטכנאי.`]},
+ {id:`t-tap`, t:`מברזים נשברים`, tags:`מברז הברגה tap`,
+  c:[`קדח מקדים קטן מדי.`,`סוג המחזיק בבקר לא תואם למחזיק בפועל.`,`שבבים שלא מתפנים בקדח עיוור.`,`מהירות גבוהה מדי או סיכה חסרה.`],
+  f:[`בדוק את קוטר הקדח המקדים במחשבון ההברגות.`,`ב-TOOL DATA: TAP FIXED למחזיק קשיח והברגה סינכרונית, TAP FLOATING למחזיק צף.`,`בקדח עיוור השתמש במברז ספירלי שמוציא שבב למעלה.`,`הנמך מהירות ובדוק שהקירור מגיע לקדח.`]},
+ {id:`t-ss`, t:`שחיקה מהירה של כלים בנירוסטה`, tags:`נירוסטה stainless שחיקה`,
+  c:[`כלי HSS. בנירוסטה הוא מתחמם ונשחק מהר.`,`מהירות חיתוך גבוהה מדי.`,`קידמה נמוכה מדי: הכלי משפשף ומקשה את פני החומר.`],
+  f:[`עבור לקרבייד עם ציפוי מתאים, למשל TiAlN.`,`שמור על מהירות חיתוך מבוקרת ועל קידמה שמבטיחה חיתוך ולא שפשוף.`,`קירור שופע, ובקדחים עמוקים קירור דרך הכלי.`]},
+ {id:`t-deep`, t:`קדחים עמוקים: שבבים נתקעים והמקדח נשבר`, tags:`קידוח עמוק`,
+  c:[`השבבים לא מתפנים מהקדח.`,`נוזל הקירור לא מגיע לחוד.`],
+  f:[`עבוד במחזור נסיגות (G83, או קידוח בנסיגות ביחידת DRILLING).`,`השתמש בקירור דרך הכלי: הוא מביא את הנוזל לנקודת החיתוך ודוחף את השבבים החוצה.`,`הקפד על קדח מרכוז מדויק לפני הקידוח.`]},
+ {id:`t-5x`, t:`אי-דיוק בין פאות בעיבוד 5 צירים`, tags:`137 5 צירים דיוק`,
+  c:[`אפס החלק רחוק ממרכז הסיבוב של השולחן (אזעקה 137 מעל 3 מ"מ).`,`נתוני מרכז הסיבוב של הצירים הסיבוביים אינם מעודכנים.`],
+  f:[`מרכז את החלק על השולחן, או קבע את אפס החלק קרוב למרכז הסיבוב.`,`בקש מהטכנאי כיול של מרכזי הסיבוב אחרי התנגשות או שינוי גדול בטמפרטורה.`]},
+ {id:`t-power`, t:`אחרי הפסקת חשמל או אזעקת סוללה`, tags:`52 9 10 12 145 סוללה חשמל`,
+  c:[`סוללת הגיבוי חלשה או ריקה (12, 52).`,`נתוני המיקום המוחלט אבדו (9, 10, 145).`,`הפסקת חשמל באמצע עריכה (411).`],
+  f:[`אל תריץ תוכנית לפני שבדקת שהצירים חוזרים לאפס כראוי.`,`בדוק שהתוכניות והפרמטרים שלמים, וטען מגיבוי אם צריך.`,`באזעקות 9, 10 ו-145 נדרש טכנאי. אין לנסות לקבוע נקודת אפס לבד.`,`זו הסיבה לגבות פרמטרים באופן קבוע.`]}
+];
+
+/* ---------- נתוני חומרים להתחלה ---------- */
+D.mats = [
+ {id:`al`,  n:`אלומיניום (סגסוגות)`,        vt:`300–800`, vm:`300–800`, kc:900},
+ {id:`st`,  n:`פלדת פחמן ופלדה מסגסגת`,     vt:`150–300`, vm:`120–250`, kc:2500},
+ {id:`ss`,  n:`נירוסטה אוסטניטית (304, 316)`, vt:`120–220`, vm:`80–180`,  kc:2800},
+ {id:`ci`,  n:`יצקת ברזל אפורה`,            vt:`150–300`, vm:`120–250`, kc:1700},
+ {id:`ti`,  n:`טיטניום Ti-6Al-4V`,          vt:`40–80`,   vm:`40–70`,   kc:2000},
+ {id:`ni`,  n:`סגסוגות ניקל (Inconel 718)`,  vt:`25–50`,   vm:`20–40`,   kc:4300}
+];
+D.matsNote = `טווחי מהירות החיתוך הם נקודות פתיחה טיפוסיות לכלי קרבייד. הקטלוג של יצרן הכלי קובע. ערכי kc הם הערכה לעובי שבב של כ-0.2 מ"מ, והם משמשים רק לאומדן הספק.`;
+D.threads = [[3,0.5],[4,0.7],[5,0.8],[6,1],[8,1.25],[10,1.5],[12,1.75],[14,2],[16,2],[18,2.5],[20,2.5],[22,2.5],[24,3],[27,3],[30,3.5]];
+
+/* ---------- SolidWorks ו-SolidCAM: מהמודל למכונה ---------- */
+D.cam = {
+ intro:`ב-SolidWorks מתכננים את החלק. SolidCAM יושב בתוך SolidWorks, בונה על המודל את מסלולי הכלים, והפוסט-פרוססור מתרגם אותם לקוד G שמתאים למכונה ולבקר. במכונה התוכנית רצה כתוכנית EIA/ISO.`,
+ when:[
+  `**MAZATROL ליד המכונה:** חלקים פריזמטיים, קדחים, כיסים וחריטה רגילה. מהיר לכתוב ולתקן, והבקר מציע תנאי חיתוך.`,
+  `**SolidCAM:** משטחים תלת-ממדיים, 5 צירים סימולטני, חלקים עם הרבה פאות וגאומטריה שקשה לתאר ביחידות.`,
+  `**שילוב:** תוכנית EIA/ISO יכולה לקרוא לתוכנית MAZATROL כתת-תוכנית. כך משאירים את הקדחים וההברגות ב-MAZATROL ואת המשטחים ב-CAM.`
+ ],
+ pc:[
+  `**המודל ב-SolidWorks.** ודא יחידות במילימטרים. מידות עם טולרנס לא סימטרי כדאי למדל לאמצע הטולרנס, כי ה-CAM מעבד למידת המודל.`,
+  `**CAM-Part חדש ובחירת המכונה.** בוחרים את ה-Machine ID של המכונה. הוא מגדיר את הצירים, הגבולות והפוסט-פרוססור. מכונה לא נכונה כאן נותנת קוד שלא מתאים.`,
+  `**CoordSys, אפס החלק.** ממקמים את מערכת הצירים בנקודה שהמפעיל יכול למדוד בפועל: פינת הלסת הקבועה, מרכז קדח, פני החלק. כל CoordSys מתאים למערכת אחת במכונה (G54, G55 וכן הלאה).`,
+  `**Stock ו-Target.** הגלם כפי שהוא באמת, כולל התוספות, והחלק הגמור. מהם מחושב מה צריך להסיר ומה נשאר.`,
+  `**טבלת הכלים (Part Tool Table).** מספר הכלי ב-CAM הוא מספר התא במחסנית או העמדה בצריח. קוטר, אורך הבליטה והמחזיק מוגדרים כמו בכלי שיורכב בפועל.`,
+  `**הפעולות.** קדם, מנוחה, גימור, קדחים. תנאי החיתוך לפי הכלי והחומר. מחשבוני המדריך משמשים לבדיקת סבירות.`,
+  `**סימולציה.** בודקים חומר שנשאר, חדירה לחלק והתנגשות של המחזיק. בסימולציית המכונה רואים גם את השולחן, הראש והקיבוע.`,
+  `**הפקת קוד G.** נותנים מספר תוכנית, שומרים ל-USB, ומעבירים למפעיל יחד עם דף סטאפ: אפס החלק, רשימת הכלים, אורכי הבליטה והקיבוע.`
+ ],
+ mach:[
+  `טען את התוכנית: [[DATA I/O]], [[USB]], LOAD, מספר התוכנית, [[START]].`,
+  `בדוק את התוכנית ב-[[TOOL PATH]] של הבקר. זו בדיקה שנייה, עצמאית מה-CAM.`,
+  `קבע את אפס החלק באותה נקודה שבה הוגדר ה-CoordSys: מסך [[WORK OFFSET]], [[TEACH]] למערכת שהתוכנית קוראת לה.`,
+  `הרכב את הכלים לפי דף הסטאפ, באותם מספרי תאים, ומדוד את האורך של כל אחד במכונה.`,
+  `ודא שאורך הבליטה בפועל אינו קצר ממה שהוגדר ב-CAM. בליטה קצרה יותר מקרבת את המחזיק לחלק.`,
+  `הרצה ראשונה: [[SINGLE BLOCK]], מהיר מונמך, יד על [[FEED HOLD]]. עוצרים מעל החלק ובודקים את המרחק שנותר במסך [[POSITION]].`,
+  `התחלה מאמצע התוכנית: [[EIA MONITOR]], חיפוש השורה, [[RESTART 2 NONMODAL]]. ראה את האזהרה בכרטיס ההפעלה המתאים.`
+ ],
+ pit:[
+  [`אורך הכלי: מאיפה התוכנית לוקחת אותו`,`בתוכנית EIA/ISO אורך הכלי יכול להגיע מ-TOOL DATA או מטבלת TOOL OFFSET, לפי פרמטר במכונה. ברר פעם אחת עם הטכנאי איך המכונה שלך מוגדרת, ורשום את זה ליד המכונה. ערבוב בין השיטות הוא סיבה מוכרת להתנגשות.`],
+  [`פוסט-פרוססור של מכונה אחרת`,`קודי M, מחזורי הקידוח, פורמט הצירים הסיבוביים והחלפת הכלי שונים ממכונה למכונה. פוסט שלא נבנה למכונה שלך עלול להתנגש גם כשהסימולציה נקייה.`],
+  [`CoordSys בנקודה שאי אפשר למדוד`,`אפס על פינה שתוסר בעיבוד, או על משטח גלם לא ישר, יוצר שגיאה כבר בסטאפ. בוחרים נקודה שנשארת, או מודדים בחיישן מגע.`],
+  [`מספרי כלים שלא תואמים`,`כלי 5 ב-CAM חייב להיות הכלי שבתא 5. במחסנית אקראית בודקים גם את מספר הכלי ב-TOOL DATA.`],
+  [`תיקון במכונה שלא חזר למקור`,`תיקון שנעשה בקוד ליד המכונה נעלם בהפקה הבאה. מעדכנים אותו גם ב-SolidCAM, או לפחות רושמים אותו בדף הסטאפ.`],
+  [`מחרטה`,`ערכי X בקוטר, מגבלת סל"ד (G50) בתחילת התוכנית, ומערכת קודי ה-G של המחרטה. שלושתם נקבעים בפוסט-פרוססור, ונבדקים בתוכנית הראשונה.`],
+  [`5 צירים`,`בקרת חוד כלי (G43.4) דורשת פוסט מותאם ומרכזי סיבוב מכוילים במכונה. מקבעים את החלק קרוב למרכז הסיבוב של השולחן, כמו בהגדרת ה-CAM.`]
+ ],
+ note:`שמות התפריטים ב-SolidCAM משתנים בין גרסאות. הפרק מתאר את סדר העבודה ואת נקודות ההתאמה מול המכונה, ואינו מחליף את ההדרכה של SolidCAM.`
+};
+
+/* ---------- מחשבונים: פונקציות טהורות ---------- */
+const CALC = {
+  rpm:(vc,d)=>1000*vc/(Math.PI*d),
+  vc:(n,d)=>Math.PI*d*n/1000,
+  millFeed:(n,fz,z)=>n*fz*z,
+  hex:(fz,ae,d)=>ae>=d/2?fz:fz*2*Math.sqrt((ae/d)*(1-ae/d)),
+  fzForHex:(h,ae,d)=>ae>=d/2?h:h/(2*Math.sqrt((ae/d)*(1-ae/d))),
+  millQ:(ap,ae,vf)=>ap*ae*vf/1000,
+  millP:(ap,ae,vf,kc)=>ap*ae*vf*kc/60e6,
+  turnQ:(vc,ap,f)=>vc*ap*f,
+  turnP:(vc,ap,f,kc)=>vc*ap*f*kc/60e3,
+  time:(L,vf)=>L/vf,
+  rmax:(f,r)=>f*f/(8*r)*1000,
+  ra:(f,r)=>32.1*f*f/r,
+  fForRa:(ra,r)=>Math.sqrt(ra*r/32.1),
+  tapDrill:(D,P)=>D-P,
+  thrExt:P=>0.6134*P,
+  thrInt:P=>0.5413*P,
+  minorExt:(D,P)=>D-1.2269*P,
+  minorInt:(D,P)=>D-1.0825*P,
+  drillPoint:(D,ang)=>(D/2)/Math.tan(ang*Math.PI/360)
+};
+const nf=(x,d)=>(isFinite(x)?x:0).toLocaleString(`en-US`,{minimumFractionDigits:d,maximumFractionDigits:d});
+const ETA=0.8; /* נצילות הינע להערכת הספק מנוע */
+
+D.calcs = [
+ {id:`speed`, t:`סל"ד ומהירות חיתוך`, d:`לכל כלי מסתובב או חלק מסתובב.`,
+  f:[{id:`vc`,l:`מהירות חיתוך Vc`,u:`מ׳/דקה`,v:180},{id:`d`,l:`קוטר (כלי או חלק)`,u:`מ"מ`,v:50},{id:`nmax`,l:`מגבלת סל"ד של המכונה או התפסנית`,u:`סל"ד`,v:4000}],
+  run(i){const n=CALC.rpm(i.vc,i.d),lim=n>i.nmax;
+   return {o:[[`סל"ד מחושב`,nf(n,0),`rpm`],[`סל"ד לעבודה`,nf(Math.min(n,i.nmax),0),`rpm`],[`מהירות חיתוך בפועל`,nf(CALC.vc(Math.min(n,i.nmax),i.d),0),`m/min`]],
+    w:lim?`הסל"ד המחושב גבוה מהמגבלה. בקוטר הזה המכונה תעבוד במהירות חיתוך נמוכה מהרצוי. בחריטה במהירות היקפית קבועה (G96) חובה להגדיר מגבלת סל"ד.`:``}},
+  fm:[`n = 1000 × Vc / (π × D)`]},
+ {id:`mill`, t:`כרסום: קידמה, הספק ועובי שבב`, d:`כולל תיקון קידמה לרוחב חיתוך קטן.`,
+  f:[{id:`d`,l:`קוטר הכלי D`,u:`מ"מ`,v:12},{id:`z`,l:`מספר להבים z`,u:``,v:4,step:1},{id:`vc`,l:`מהירות חיתוך Vc`,u:`מ׳/דקה`,v:180},{id:`fz`,l:`קידמה ללהב fz`,u:`מ"מ`,v:0.06,step:0.01},
+     {id:`ap`,l:`עומק חיתוך ap`,u:`מ"מ`,v:12},{id:`ae`,l:`רוחב חיתוך ae`,u:`מ"מ`,v:1.2,step:0.1},{id:`kc`,l:`כוח חיתוך סגולי kc`,u:`N/mm²`,v:2500,mat:1}],
+  run(i){const n=CALC.rpm(i.vc,i.d),vf=CALC.millFeed(n,i.fz,i.z),h=CALC.hex(i.fz,i.ae,i.d),fz2=CALC.fzForHex(i.fz,i.ae,i.d),P=CALC.millP(i.ap,i.ae,vf,i.kc);
+   return {o:[[`סל"ד`,nf(n,0),`rpm`],[`קידמת שולחן`,nf(vf,0),`mm/min`],[`עובי שבב מרבי`,nf(h,3),`mm`],[`קצב הסרת חומר`,nf(CALC.millQ(i.ap,i.ae,vf),1),`cm³/min`],[`הספק חיתוך`,nf(P,2),`kW`],[`הספק מנוע נדרש`,nf(P/ETA,2),`kW`]],
+    w:i.ae>i.d?`רוחב החיתוך גדול מקוטר הכלי.`:(i.ae<i.d/2&&fz2>i.fz*1.05?`ברוחב חיתוך של פחות מחצי קוטר השבב מתדקק. כדי לשמור על עובי שבב של ${nf(i.fz,3)} מ"מ אפשר להעלות את הקידמה ללהב עד ${nf(fz2,3)} מ"מ, כלומר קידמת שולחן של ${nf(CALC.millFeed(n,fz2,i.z),0)} מ"מ בדקה.`:``)}},
+  fm:[`Vf = fz × z × n`,`hex = fz × 2 × √( ae/D × (1 − ae/D) )   (ae < D/2)`,`Pc = ap × ae × Vf × kc / (60 × 10⁶)`]},
+ {id:`turn`, t:`חריטה: סל"ד, זמן והספק`, d:`למעבר אחד בקוטר נתון.`,
+  f:[{id:`d`,l:`קוטר החלק D`,u:`מ"מ`,v:60},{id:`vc`,l:`מהירות חיתוך Vc`,u:`מ׳/דקה`,v:200},{id:`f`,l:`קידמה לסיבוב f`,u:`מ"מ`,v:0.25,step:0.01},{id:`ap`,l:`עומק חיתוך ap`,u:`מ"מ`,v:2,step:0.1},
+     {id:`L`,l:`אורך החריטה L`,u:`מ"מ`,v:120},{id:`nmax`,l:`מגבלת סל"ד`,u:`סל"ד`,v:3500},{id:`kc`,l:`כוח חיתוך סגולי kc`,u:`N/mm²`,v:2500,mat:1}],
+  run(i){const n0=CALC.rpm(i.vc,i.d),n=Math.min(n0,i.nmax),vc=CALC.vc(n,i.d),vf=n*i.f,P=CALC.turnP(vc,i.ap,i.f,i.kc);
+   return {o:[[`סל"ד`,nf(n,0),`rpm`],[`קידמה בדקה`,nf(vf,0),`mm/min`],[`זמן המעבר`,nf(CALC.time(i.L,vf)*60,1),`sec`],[`קצב הסרת חומר`,nf(CALC.turnQ(vc,i.ap,i.f),1),`cm³/min`],[`הספק חיתוך`,nf(P,2),`kW`],[`הספק מנוע נדרש`,nf(P/ETA,2),`kW`]],
+    w:n0>i.nmax?`הסל"ד הוגבל למגבלה, ומהירות החיתוך בפועל היא ${nf(vc,0)} מ׳ בדקה.`:``}},
+  fm:[`n = 1000 × Vc / (π × D)`,`T = L / (f × n)`,`Pc = Vc × ap × f × kc / (60 × 10³)`]},
+ {id:`finish`, t:`טיב שטח בחריטה`, d:`הקשר בין קידמה, רדיוס חוד וחספוס.`,
+  f:[{id:`f`,l:`קידמה לסיבוב f`,u:`מ"מ`,v:0.15,step:0.01},{id:`r`,l:`רדיוס חוד הפלטה`,u:`מ"מ`,v:0.8,step:0.1},{id:`ra`,l:`Ra נדרש בשרטוט`,u:`µm`,v:1.6,step:0.1}],
+  run(i){const ra=CALC.ra(i.f,i.r),fm=CALC.fForRa(i.ra,i.r);
+   return {o:[[`Ra תאורטי בקידמה הזו`,nf(ra,2),`µm`],[`Rz תאורטי`,nf(CALC.rmax(i.f,i.r),2),`µm`],[`קידמה מרבית ל-Ra הנדרש`,nf(fm,3),`mm/rev`]],
+    w:ra>i.ra?`הקידמה גבוהה מדי לטיב השטח הנדרש. הורד אותה אל מתחת ל-${nf(fm,3)} מ"מ לסיבוב, או עבור לרדיוס חוד גדול יותר.`:``,
+    n:`זה הערך הגאומטרי בלבד. רעידות, שחיקה ושבב שנדבק לחוד מעלים את החספוס בפועל, לכן השאר מרווח.`}},
+  fm:[`Rz ≈ f² / (8 × rε) × 1000`,`Ra ≈ 32.1 × f² / rε`]},
+ {id:`thread`, t:`הברגה מטרית`, d:`קדח מקדים, עומק הברגה וקידמה למברז.`,
+  f:[{id:`D`,l:`קוטר נומינלי`,u:`מ"מ`,v:10,thr:1},{id:`P`,l:`פסיעה P`,u:`מ"מ`,v:1.5,step:0.05},{id:`n`,l:`סל"ד להברגה`,u:`סל"ד`,v:600}],
+  run(i){return {o:[[`קדח מקדים למברז`,nf(CALC.tapDrill(i.D,i.P),2),`mm`],[`קידמה להברגה במברז`,nf(i.n*i.P,0),`mm/min`],[`עומק הברגה חיצונית (ברדיוס)`,nf(CALC.thrExt(i.P),3),`mm`],[`קוטר תחתי, הברגה חיצונית`,nf(CALC.minorExt(i.D,i.P),3),`mm`],[`עומק הברגה פנימית (ברדיוס)`,nf(CALC.thrInt(i.P),3),`mm`],[`קוטר קדח להברגה פנימית בחריטה`,nf(CALC.minorInt(i.D,i.P),3),`mm`]],
+    n:`קדח מקדים של D פחות P נותן כ-75% גובה הברגה, וזה הערך המקובל למברז חיתוך. למברז עיצוב (roll tap) הקוטר שונה, לפי קטלוג המברז.`}},
+  fm:[`קדח מקדים = D − P`,`F = n × P`,`h חיצונית = 0.6134 × P`,`h פנימית = 0.5413 × P`]},
+ {id:`drill`, t:`קידוח`, d:`סל"ד, קידמה, אורך החוד וזמן.`,
+  f:[{id:`d`,l:`קוטר המקדח`,u:`מ"מ`,v:10},{id:`vc`,l:`מהירות חיתוך Vc`,u:`מ׳/דקה`,v:90},{id:`f`,l:`קידמה לסיבוב`,u:`מ"מ`,v:0.2,step:0.01},{id:`dep`,l:`עומק קדח מלא`,u:`מ"מ`,v:30},{id:`ang`,l:`זווית חוד`,u:`מעלות`,v:118,step:1}],
+  run(i){const n=CALC.rpm(i.vc,i.d),vf=n*i.f,pt=CALC.drillPoint(i.d,i.ang);
+   return {o:[[`סל"ד`,nf(n,0),`rpm`],[`קידמה בדקה`,nf(vf,0),`mm/min`],[`אורך החוד`,nf(pt,2),`mm`],[`מהלך כולל עד קוטר מלא`,nf(i.dep+pt,2),`mm`],[`זמן קידוח`,nf((i.dep+pt)/vf*60,1),`sec`]],
+    w:i.dep>3*i.d?`העומק גדול מפי 3 מהקוטר. עבוד במחזור נסיגות או בקירור דרך הכלי.`:``,
+    n:`ב-MAZATROL הבקר מפצה אוטומטית על חוד המקדח לפי זווית של 120 מעלות.`}},
+  fm:[`אורך החוד = (D / 2) / tan(זווית / 2)`]},
+ {id:`conv`, t:`המרת יחידות`, d:`אינץ', רגל לדקה ואלפיות.`,
+  f:[{id:`mm`,l:`מילימטר`,u:`מ"מ`,v:25.4,step:0.01},{id:`sfm`,l:`מהירות חיתוך`,u:`SFM`,v:600},{id:`ipr`,l:`קידמה`,u:`IPR`,v:0.008,step:0.001},{id:`tpi`,l:`כריכות לאינץ'`,u:`TPI`,v:20,step:1}],
+  run(i){return {o:[[`אינץ'`,nf(i.mm/25.4,4),`in`],[`מהירות חיתוך`,nf(i.sfm*0.3048,0),`m/min`],[`קידמה`,nf(i.ipr*25.4,3),`mm/rev`],[`פסיעה`,nf(25.4/i.tpi,3),`mm`]]}},
+  fm:[`1 in = 25.4 mm`,`1 SFM = 0.3048 m/min`,`P = 25.4 / TPI`]}
+];
+
+/* ---------- מציג תלת-ממדי: מודלים סכמטיים של תצורות המכונה ---------- */
+const M3 = (function(){
+ const PAL={cast:0x6b7884,base:0x4b5762,cover:0xcfd8df,steel:0xbdc6ce,dark:0x2a333b,X:0xd8483e,Y:0x2a9a5d,Z:0x2a77cb,R:0xe0951a,R2:0x8656d6,work:0xf2b21f,tool:0x12b0c4,glass:0x9fcbe8,panel:0x38424b,screen:0x79d5e5,pal:0x94a1ad};
+ const HEX={X:`#d8483e`,Y:`#2a9a5d`,Z:`#2a77cb`,R:`#e0951a`,R2:`#8656d6`,N:`#7b8791`};
+ const A=40*Math.PI/180,SA=Math.sin(A),CA=Math.cos(A),TIP=.63,TIPM=.76;
+ const SY=2.0+.75*CA-1.05*SA,SZ=-.7+.75*SA+1.05*CA; /* ציר הספינדל במחרטה */
+ let T,renderer,scene,camera,controls,host,root,cur=null,raf=0,dirty=true,ro=null,auto=false,anim=null,reg=[],shell=[],glass=[],shellMode=0,selId=null,onPick=null,down=null;
+
+ const mat=(c,op)=>{const m=new T.MeshLambertMaterial({color:c});if(op!=null){m.transparent=true;m.opacity=op;m.depthWrite=false}return m};
+ const box=(w,h,d,c,op)=>new T.Mesh(new T.BoxGeometry(w,h,d),mat(c,op));
+ function cyl(r,len,c,ax,r2){const m=new T.Mesh(new T.CylinderGeometry(r2==null?r:r2,r,len,28),mat(c));
+  if(ax===`x`)m.rotation.z=-Math.PI/2;else if(ax===`-x`)m.rotation.z=Math.PI/2;else if(ax===`z`)m.rotation.x=Math.PI/2;else if(ax===`-z`)m.rotation.x=-Math.PI/2;else if(ax===`-y`)m.rotation.x=Math.PI;return m}
+ const put=(p,o,x,y,z)=>{o.position.set(x||0,y||0,z||0);p.add(o);return o};
+ const grp=(p,x,y,z)=>put(p,new T.Group(),x,y,z);
+ function prismX(pts,len,c){const s=new T.Shape();pts.forEach((p,i)=>i?s.lineTo(-p[0],p[1]):s.moveTo(-p[0],p[1]));
+  const m=new T.Mesh(new T.ExtrudeGeometry(s,{depth:len,bevelEnabled:false}),mat(c));m.material.side=T.DoubleSide;m.rotation.y=Math.PI/2;return m}
+ const P=(o,id,name,desc,col)=>{o.userData.part=id;reg.push({id,name,desc,obj:o,col:col||HEX.N});return o};
+ const S=(o,g)=>{o.userData.shell=1;(g?glass:shell).push(o);return o};
+ function clear(g){while(g.children.length){const c=g.children[0];g.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}}
+ function sprite(txt,col){const c=document.createElement(`canvas`);c.width=c.height=96;const x=c.getContext(`2d`);x.font=`bold 64px monospace`;x.textAlign=`center`;x.textBaseline=`middle`;x.fillStyle=col;x.fillText(txt,48,52);
+  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(.3,.3,.3);s.renderOrder=9;return s}
+ function triad(p,o,dirs){const g=grp(p,o[0],o[1],o[2]);g.userData.shell=1;
+  Object.keys(dirs).forEach(k=>{const d=new T.Vector3(...dirs[k]).normalize(),c=PAL[k];const a=new T.ArrowHelper(d,new T.Vector3(),.7,c,.16,.09);a.line.material.depthTest=false;a.cone.material.depthTest=false;a.renderOrder=8;g.add(a);
+   const s=sprite(k+`+`,HEX[k]);s.position.copy(d.multiplyScalar(.92));g.add(s)});return g}
+
+ /* ----- חלקים משותפים ----- */
+ function chuck(p,dir){const g=new T.Group(),s=dir||1;put(g,cyl(.3,.12,PAL.steel,`x`),s*.06);put(g,cyl(.46,.3,PAL.steel,`x`),s*.27);
+  for(let k=0;k<3;k++){const j=grp(g,s*.5);j.rotation.x=k*2*Math.PI/3+.5;put(j,box(.16,.2,.14,PAL.dark),0,.31,0)}p.add(g);return g}
+ function turret(driven,sx){sx=sx||1;const g=new T.Group();put(g,cyl(.42,.2,PAL.steel,`x`));put(g,cyl(.2,.3,PAL.dark,`x`),sx*.04);
+  for(let k=0;k<12;k++){const st=grp(g);st.rotation.x=k*Math.PI/6;const t=k%3;
+   if(t===0){put(st,box(.1,.1,.2,PAL.dark),-sx*.02,0,.5);put(st,box(.05,.035,.06,PAL.tool),-sx*.06,0,.6)}
+   else if(t===1){put(st,box(.1,.1,.12,PAL.dark),0,0,.46);put(st,cyl(.03,.34,PAL.tool,`x`),-sx*.24,0,.46)}
+   else if(driven){put(st,box(.13,.13,.15,PAL.R),0,0,.47);put(st,cyl(.035,.14,PAL.tool,`z`),0,0,.6)}
+   else{put(st,box(.1,.1,.12,PAL.dark),0,0,.46);put(st,cyl(.04,.3,PAL.tool,`x`),-sx*.22,0,.46)}}
+  return g}
+ function magazine(p,r,n,ax){const g=new T.Group();put(g,cyl(r,.16,PAL.cover,ax));put(g,cyl(r*.35,.22,PAL.dark,ax));
+  for(let k=0;k<n;k++){const a=k*2*Math.PI/n,u=Math.cos(a)*r*.82,v=Math.sin(a)*r*.82,t=cyl(.055,.26,k%4?PAL.dark:PAL.tool,ax);
+   if(ax===`x`)t.position.set(.1,u,v);else if(ax===`z`)t.position.set(u,v,.1);else t.position.set(u,-.1,v);g.add(t)}p.add(g);return g}
+ function panel(p,x,y,z,ry){const g=grp(p,x,y,z);g.rotation.y=ry||0;put(g,box(.62,.86,.1,PAL.panel));put(g,box(.5,.36,.02,PAL.screen),0,.17,.06);put(g,box(.5,.26,.02,PAL.dark),0,-.2,.06);
+  put(g,cyl(.035,.03,PAL.X,`z`),.2,-.36,.07);return g}
+ function vise(p,x,z,pw){const g=grp(p,x,0,z);put(g,box(.5,.12,.3,PAL.cast),0,.06,0);put(g,box(.5,.2,.07,PAL.dark),0,.22,-.115);put(g,box(.5,.2,.07,PAL.dark),0,.22,.115);
+  put(g,box(pw||.4,.24,.16,PAL.work),0,.27,0);return g}
+ function clamp(p,x,y,z){put(p,box(.06,.05,.22,PAL.dark),x,y,z);put(p,cyl(.025,.12,PAL.steel),x,y+.03,z)}
+ function head(p,len,tool){/* ספינדל אנכי שפונה מטה; קצה הכלי ב-y=-(len+.48) */
+  const g=new T.Group();put(g,cyl(.17,len,PAL.steel),0,-len/2,0);put(g,cyl(.09,.16,PAL.dark,null,.13),0,-len-.08,0);put(g,cyl(tool||.05,.32,PAL.tool),0,-len-.32,0);p.add(g);return g}
+ function tslots(p,w,y,z0,n,gap){for(let k=0;k<n;k++)put(p,box(w,.012,.05,PAL.dark),0,y,z0+k*gap)}
+ function enclosure(x0,x1,y1,z0,z1,d0,d1,slide){/* מעטפת עם דלת הזזה */
+  const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,g=grp(root);
+  S(put(g,box(w,y1,.04,PAL.cover,.13),cx,y1/2,z0));S(put(g,box(w,.04,d,PAL.cover,.13),cx,y1,cz));
+  S(put(g,box(.04,y1,d,PAL.cover,.13),x0,y1/2,cz));S(put(g,box(.04,y1,d,PAL.cover,.13),x1,y1/2,cz));
+  S(put(g,box(w,.95,.04,PAL.cover,.13),cx,.475,z1));
+  if(d0>x0)S(put(g,box(d0-x0,y1-.95,.04,PAL.cover,.13),(x0+d0)/2,(y1+.95)/2,z1));
+  if(d1<x1)S(put(g,box(x1-d1,y1-.95,.04,PAL.cover,.13),(x1+d1)/2,(y1+.95)/2,z1));
+  const dg=grp(g,0,0,0),dw=d1-d0,dh=y1-.95;
+  S(put(dg,box(dw,.16,.05,PAL.cover,.13),(d0+d1)/2,.95+.08,z1+.03));S(put(dg,box(dw,.16,.05,PAL.cover,.13),(d0+d1)/2,y1-.08,z1+.03));
+  S(put(dg,box(.14,dh,.05,PAL.cover,.13),d0+.07,.95+dh/2,z1+.03));S(put(dg,box(.14,dh,.05,PAL.cover,.13),d1-.07,.95+dh/2,z1+.03));
+  S(put(dg,box(dw-.28,dh-.32,.02,PAL.glass,.2),(d0+d1)/2,.95+dh/2,z1+.03),1);
+  put(dg,box(.05,.4,.06,PAL.dark),d0+.2,.95+dh/2,z1+.09);
+  P(dg,`door`,`דלת המפעיל`,`נעולה בזמן ריצה אוטומטית. כשהיא פתוחה המכונה מגבילה מהירויות ואינה מאפשרת הברגה. אין לעקוף את הנעילה.`);
+  return {set:t=>{dg.position.x=t*(slide||dw*.92)},g}}
+
+ /* ===================== מחרטות ===================== */
+ function lathe(o){
+  const big=!!o.mill,bf=o.lower?1.8:1.2,zb=big?-1.55:-.95,ytop=big?2.507:2.0,zt=big?-1.315:-.7;
+  const bed=put(root,prismX([[zb,0],[bf,0],[bf,.9],[.6,.9],[zt,ytop],[zb,ytop]],5.3,PAL.base),-2.65,0,0);
+  P(bed,`bed`,`מיטה משופעת`,`גוף היציקה שנושא את כל המכונה. השיפוע מפיל את השבבים ואת נוזל הקירור למטה, אל המסוע, ומרחיק אותם מהמובילים.`);
+  P(put(root,box(1.15,1.55,1.5,PAL.cast),-2.02,1.68,.45),`head`,`ראש הספינדל`,`מכיל את הספינדל הראשי, המיסבים והמנוע. כאן נוצר רוב החום, ולכן חימום בבוקר משפיע ישירות על המידה.`);
+  const sp=grp(root,-1.445,SY,SZ),ch=chuck(sp,1);
+  P(ch,`chuck`,`תפסנית ולסתות`,`אוחזת את החלק. מספר הלסת וקוטר האחיזה מוזנים במסך הסטאפ, והבקר בונה מהם את אזור ההגנה סביב התפסנית. לחץ האחיזה מותאם לחלק: חלק דק נמעך בלחץ גבוה.`,HEX.R);
+  const wk=grp(sp);P(wk,`work`,`חלק העבודה`,`אפס התוכנית נמצא במפגש ציר הסיבוב עם הפנים הימניים של החלק הגמור. קובעים אותו ב-Z-OFFSET.`,`#f2b21f`);
+  const te=grp(root,-1.25,SY+.62,SZ+.2);put(te,box(.07,.07,.6,PAL.dark),0,0,.1);put(te,box(.1,.1,.1,PAL.tool),0,-.02,.42);
+  P(te,`eye`,`זרוע מדידת כלים (TOOL EYE)`,`יורדת אל מול התפסנית למדידת אורך הכלים ב-X וב-Z. לפני הורדה מוודאים שאין שבבים באזור ושהכלי רחוק.`);
+  const ax=[],car=[];
+  function carriage(n,x0,low,side){
+   const zG=grp(root,x0),SG=grp(zG,0,2.0,-.7);SG.rotation.x=A;
+   P(put(SG,box(.95,.16,low?.9:.95,PAL.Z),0,.08,low?1.75:.45),`sad`+n,low?`סדן הצריח התחתון (ציר Z)`:`סדן (ציר Z)`,`נע לאורך המיטה, במקביל לציר הספינדל. זה ציר Z של המחרטה.`,HEX.Z);
+   const xG=grp(SG),yG=grp(xG),sx=side||1;
+   P(put(xG,box(.7,.2,.55,PAL.X),0,.27,0),`xs`+n,`מגלשת רוחב (ציר X)`,`מקרבת ומרחיקה את הכלי מציר הסיבוב. ערכי X בתוכנית הם בקוטר.`,HEX.X);
+   put(yG,box(.45,.55,.5,o.y?PAL.Y:PAL.cast),sx*.08,.62,0);
+   const tu=turret(o.driven,sx);tu.position.set(-sx*.3,.75,0);yG.add(tu);
+   P(yG,`tur`+n,low?`צריח תחתון`:(o.driven?`צריח עם כלים מונעים`:`צריח כלים`),o.driven?`12 עמדות. חלק מהעמדות מסובבות כלי כרסום או מקדח, לעיבוד בלי להעביר את החלק למכונה אחרת. כל כלי מוגדר ונמדד ב-TOOL DATA לפי מספר העמדה.`:`12 עמדות לכלי חריטה, קידוח ובורינג. כל כלי מוגדר ונמדד ב-TOOL DATA לפי מספר העמדה.`);
+   const base=low?Math.PI:0;tu.rotation.x=base;
+   return {zG,xG,yG,tu,low,base}}
+  function addCar(n,c,z0,z1,zv,lab){
+   ax.push({id:`X`+lab,name:c.low?`צריח תחתון, קרוב ורחוק מהמרכז`:`קרוב ורחוק מציר הסיבוב`,col:HEX.X,min:0,max:100,val:55,unit:`%`,set:v=>{const s=v/100*.42;c.xG.position.z=c.low?1.05+TIP+s:1.05-TIP-s}});
+   ax.push({id:`Z`+lab,name:`לאורך ציר הספינדל`,col:HEX.Z,min:0,max:100,val:zv,unit:`%`,set:v=>{c.zG.position.x=z0+v/100*(z1-z0)}})}
+  let c1,c2,mh;
+  if(o.mill){
+   const zG=grp(root,.4),SG=grp(zG,0,2.0,-.7);SG.rotation.x=A;
+   P(put(SG,box(1.0,.16,1.9,PAL.Z),0,.08,.1),`sad1`,`סדן ראש הכרסום (ציר Z)`,`נושא את עמוד ראש הכרסום לאורך המיטה.`,HEX.Z);
+   const xG=grp(SG),yG=grp(xG),bG=grp(yG,0,.75,0);
+   P(put(xG,box(.62,1.5,.5,PAL.X),.1,.82,-.55),`xs1`,`עמוד הראש (ציר X)`,`מקרב את ראש הכרסום אל ציר הסיבוב ומעבר לו. המהלך שמעבר למרכז מאפשר קידוח צירי בדיוק על המרכז.`,HEX.X);
+   put(yG,box(.5,.5,.4,PAL.Y),.1,.75,-.2);
+   put(bG,cyl(.27,.5,PAL.R));put(bG,cyl(.15,.7,PAL.cast,`z`),0,0,.1);put(bG,cyl(.08,.14,PAL.dark,`z`),0,0,.52);put(bG,cyl(.045,.2,PAL.tool,`z`),0,0,.66);
+   P(bG,`bhead`,`ראש כרסום בציר B`,`ספינדל כרסום שמסתובב סביב ציר Y. ב-0 מעלות הכלי פונה אל הספינדל הראשי, ב-90 הוא ניצב לחלק, וב-180 הוא פונה אל הספינדל המשני. מחזיק גם כלי חריטה.`,HEX.R);
+   P(yG,`ys`,`מגלשת Y`,`מזיזה את הראש מעל ומתחת לציר הסיבוב, לכרסום משטחים ולקידוח מחוץ למרכז.`,HEX.Y);
+   mh={zG,xG,yG,bG};
+   ax.push({id:`X`,name:`ראש הכרסום, קרוב ורחוק מהמרכז`,col:HEX.X,min:0,max:100,val:88,unit:`%`,set:v=>{xG.position.z=1.05-(v/100*1.25-.05)}});
+   ax.push({id:`Y`,name:`מעל ומתחת למרכז`,col:HEX.Y,min:-50,max:50,val:0,unit:`%`,set:v=>{yG.position.y=v/100*.5}});
+   ax.push({id:`Z`,name:`לאורך ציר הספינדל`,col:HEX.Z,min:0,max:100,val:40,unit:`%`,set:v=>{zG.position.x=-.45+v/100*2.0}});
+   ax.push({id:`B`,name:`הטיית ראש הכרסום`,col:HEX.R,min:-30,max:210,val:90,unit:`°`,set:v=>{bG.rotation.y=(v-90)*Math.PI/180}});
+   const mg=magazine(root,.55,16,`x`);mg.position.set(-2.0,3.02,.25);
+   P(mg,`mag`,`מחסנית כלים ומחליף (ATC)`,`מחזיקה את כלי הכרסום והחריטה של הראש. סידור הכלים נעשה ב-TOOL LAYOUT, וכל כלי חדש נמדד לפני שימוש.`);
+  }else{
+   c1=carriage(1,.4,false,1);
+   if(o.twin){addCar(1,c1,-.38,.05,60,`1`);c2=carriage(2,1.3,false,-1);addCar(2,c2,1.0,1.35,40,`2`)}
+   else{addCar(1,c1,-.38,1.5,45,o.lower?`1`:``);
+    if(o.y)ax.splice(1,0,{id:`Y`,name:`מעל ומתחת למרכז`,col:HEX.Y,min:-50,max:50,val:0,unit:`%`,set:v=>{c1.yG.position.y=v/100*.3}})}
+  }
+  if(o.lower){const cl=carriage(3,.3,true,1);addCar(3,cl,-.38,1.4,35,`2`)}
+  if(c1&&!o.twin)ax.push({id:`T`,name:`אינדקס הצריח`,col:HEX.N,min:1,max:12,val:1,unit:``,step:1,set:v=>{c1.tu.rotation.x=c1.base-(v-1)*Math.PI/6}});
+  if(o.c)ax.push({id:`C`,name:`סיבוב ומיקום זוויתי של הספינדל`,col:HEX.R2,min:0,max:360,val:0,unit:`°`,set:v=>{sp.rotation.x=v*Math.PI/180}});
+  let ts,ss,swk;
+  if(o.sub){ss=grp(root,1.95);P(put(ss,box(.7,1.1,1.1,PAL.cast),.4,1.6,.5),`sub`,`ספינדל משני`,`נע אל החלק, אוחז בו בזמן סיבוב מסונכרן ולוקח אותו מהספינדל הראשי. כך מעבדים גם את הצד האחורי בלי מגע יד.`,HEX.R2);
+   const sc=grp(ss,0,SY,SZ);chuck(sc,-1);swk=grp(sc);
+   ax.push({id:`W`,name:`הספינדל המשני, לאורך המיטה`,col:HEX.R2,min:0,max:100,val:90,unit:`%`,set:v=>{ss.position.x=o.twin?1.6+v/100*.25:.75+v/100*1.1}})}
+  else{ts=grp(root,2.2);put(ts,box(.7,1.3,.6,PAL.cast),0,1.57,SZ);put(ts,cyl(.1,.4,PAL.steel,`x`),-.5,SY,SZ);put(ts,cyl(.09,.16,PAL.dark,`-x`,0),-.78,SY,SZ);
+   P(ts,`tail`,`קונוס נגדי`,`תומך בקצה של חלק ארוך כדי שלא יתכופף ולא ירעד. מיקומו מוזן במסך הסטאפ, והבקר מגן עליו מפני התנגשות עם הכלי.`,HEX.R2);
+   ax.push({id:`W`,name:`הקונוס הנגדי, לאורך המיטה`,col:HEX.R2,min:0,max:100,val:100,unit:`%`,set:v=>{ts.position.x=.7+v/100*1.5}})}
+  const zf=o.lower?2.05:1.5,yt=big?3.75:3.05,en=enclosure(-2.75,2.75,yt,big?-1.7:-1.1,zf,-1.35,.75,1.95);
+  P(panel(root,2.2,2.05,zf+.1),`cnc`,`לוח הבקרה MAZATROL`,`המסך והמקשים של הבקר. כאן כותבים תוכנית, מודדים כלים, קובעים אפס חלק ומריצים. מפתח ההגנה על תוכניות נמצא בלוח הזה.`);
+  const cv=grp(root);put(cv,box(3.2,.2,.42,PAL.dark),-.2,.99,zf-.4);const inc=put(cv,box(1.5,.2,.42,PAL.dark),3.3,1.35,zf-.4);inc.rotation.z=.5;
+  P(cv,`chip`,`מסוע שבבים`,`מוציא את השבבים מהמכונה אל מיכל. שבבים ארוכים שמתלפפים עוצרים אותו, ולכן שבירת שבבים היא גם עניין של תחזוקה.`);
+  const tri=triad(root,[-.05,SY,SZ],o.y||o.mill?{X:[0,SA,-CA],Y:[0,CA,SA],Z:[1,0,0]}:{X:[0,SA,-CA],Z:[1,0,0]});
+  const shortW=()=>{put(wk,cyl(.2,.55,PAL.work,`x`),.705);put(wk,cyl(.14,.37,PAL.work,`x`),1.165);put(wk,box(.2,.05,.12,PAL.dark),1.165,.13,0)};
+  const fx=[{id:`short`,name:`חלק קצר בתפסנית`,note:[`בליטת החלק מהלסתות עד פי 3 מהקוטר, בערך. מעבר לזה תומכים בקונוס נגדי.`,`עדכן את מספר הלסת ואת קוטר האחיזה במסך הסטאפ. מהם נבנית הגנת התפסנית.`,`לסתות רכות חורטים לקוטר האחיזה כדי לקבל מגע מלא וריכוז טוב.`,`קבע Z-OFFSET בנגיעה בפני החלק עם כלי מדוד.`],
+    apply(){clear(wk);if(swk)clear(swk);shortW();tri.position.x=-.05}}];
+  if(ts)fx.push({id:`long`,name:`חלק ארוך עם קונוס נגדי`,note:[`קודחים קדח מרכוז בקצה החלק לפני שמביאים את הקונוס.`,`במסך הסטאפ מסמנים שהקונוס בשימוש ולומדים את מיקומו. הבקר מגן עליו מפני הכלי.`,`לחץ הקונוס מותאם לחלק: לחץ גבוה מכופף חלק דק.`,`בהרצה ראשונה בודקים שהצריח לא פוגש את גוף הקונוס בקצה המהלך.`],
+    apply(){clear(wk);put(wk,cyl(.12,2.2,PAL.work,`x`),1.53);put(wk,cyl(.17,.3,PAL.work,`x`),1.2);tri.position.x=1.24;api.setAxis(`W`,(2.045-.7)/1.5*100);api.setAxis(`Z`,30)}});
+  fx.push({id:`bar`,name:`מוט דרך הספינדל`,note:[`המוט עובר דרך הספינדל ומוזן קדימה אחרי כל חלק, ידנית או במזין מוטות.`,`קוטר המוט מוגבל לקוטר המעבר בספינדל.`,`מוט שבולט מאחורי הספינדל בלי תמיכה מתנדנד במהירות גבוהה. מגבילים את הסל"ד ביחידה המשותפת.`,`הניתוק נעשה ביחידת GRV, ובמכונה עם ספינדל משני החלק נתפס לפני הניתוק.`],
+    apply(){clear(wk);if(swk)clear(swk);put(wk,cyl(.13,2.6,PAL.work,`x`),-.3);tri.position.x=-.4}});
+  if(ss)fx.push({id:`xfer`,name:`העברה לספינדל המשני`,note:[`שני הספינדלים מסתובבים באותה מהירות ובאותה זווית בזמן ההעברה.`,`הספינדל המשני נדחף אל החלק עד מגע מבוקר, סוגר לסתות, והראשי משחרר.`,`בתוכנית MAZATROL זו יחידת ההעברה (TRS).`,`אחרי ההעברה אפס החלק של הצד השני נקבע בנפרד.`],
+    apply(){clear(wk);clear(swk);put(swk,cyl(.2,.55,PAL.work,`x`),-.705);put(swk,cyl(.14,.37,PAL.work,`x`),-1.165);tri.position.x=-.5;api.setAxis(`W`,5);if(o.mill){api.setAxis(`Z`,75);api.setAxis(`X`,100)}else{api.setAxis(`X`+(o.lower?`1`:``),100);api.setAxis(`Z`+(o.lower?`1`:``),0)}if(o.lower){api.setAxis(`X2`,100);api.setAxis(`Z2`,0)}}});
+  if(o.twin)fx[0].apply=function(){clear(wk);clear(swk);shortW();put(swk,cyl(.2,.5,PAL.work,`x`),-.68);tri.position.x=-.05};
+  return {ax,fx,door:en,views:{out:[[5.2,4.6,8.2],[0,1.5,.3]],in:[[.9,2.9,3.6],[-.5,1.75,.5]],op:[[.2,2.2,5.6],[0,1.8,.4]],top:[[0,10.5,1.2],[0,1.4,.4]]}};
+ }
+
+ /* ===================== מרכזי עיבוד ===================== */
+ function vmc(){
+  P(put(root,box(2.7,.7,3.25,PAL.base),0,.35,-.15),`bed`,`בסיס`,`יציקה כבדה שסופגת רעידות. הפילוס שלה קובע את הדיוק הגאומטרי של כל המכונה.`);
+  P(put(root,box(1.1,2.8,.9,PAL.cast),0,2.1,-1.3),`col`,`עמוד`,`קבוע במקומו ונושא את ראש הספינדל. במבנה C העמוד עומד מאחורי השולחן.`);
+  const yG=grp(root);P(put(yG,box(1.6,.22,1.35,PAL.Y),0,.81,.3),`ys`,`סדן (ציר Y)`,`מזיז את השולחן קדימה ואחורה מול המפעיל.`,HEX.Y);
+  const xG=grp(yG);const tb=grp(xG,0,1.02,.3);put(tb,box(2.4,.2,.95,PAL.X));tslots(tb,2.4,.105,-.3,4,.2);
+  P(tb,`tab`,`שולחן (ציר X)`,`נע ימינה ושמאלה. חריצי ה-T משמשים לקיבוע מלחציים ומהדקים. לפני קיבוע מנקים את השולחן ואת תחתית המלחציים משבבים.`,HEX.X);
+  const fxg=grp(tb,0,.1,0);P(fxg,`work`,`חלק העבודה והקיבוע`,`אפס החלק נקבע ב-WPC או ב-G54, בנגיעה עם כלי מדוד או עם חיישן מגע.`,`#f2b21f`);
+  const zG=grp(root);const hb=put(zG,box(.75,.95,1.25,PAL.Z),0,2.9,-.35);
+  P(hb,`hd`,`ראש הספינדל (ציר Z)`,`נע למעלה ולמטה על העמוד. מתחמם בעבודה ומתארך מעט, ולכן אורכי הכלים והאפס נבדקים אחרי חימום.`,HEX.Z);
+  const sph=head(zG,.4);sph.position.set(0,2.43,0);P(sph,`sp`,`ספינדל וכלי`,`הקונוס חייב להיות נקי לפני הרכבת מחזיק. שבב קטן בקונוס גורם לנדנוד של הכלי ולנזק לספינדל.`);
+  const mg=magazine(root,.6,20,`x`);mg.position.set(-.95,2.75,-.75);P(mg,`mag`,`מחסנית כלים`,`כל תא ממוספר. ב-TOOL DATA מספר הכלי תואם למספר התא, חוץ ממחסנית אקראית.`);
+  const arm=grp(root,-.42,2.02,-.1);put(arm,box(.75,.05,.12,PAL.dark));put(arm,cyl(.07,.2,PAL.dark));P(arm,`atc`,`זרוע החלפת כלים (ATC)`,`מחליפה בין הכלי שבספינדל לכלי שבמחסנית. אם ההחלפה נתקעת, אין להזיז את הזרוע בכוח. פועלים לפי נוהל השחזור שבספר המכונה.`);
+  const en=enclosure(-1.9,1.9,3.7,-1.9,1.75,-1.1,1.1,1.0);
+  P(panel(root,2.3,2.0,1.5,-.5),`cnc`,`לוח הבקרה MAZATROL`,`כתיבת תוכנית, מדידת כלים, קביעת אפס והרצה. המסך מציג את מספר התוכנית ואת הכלי שבספינדל: בודקים אותם לפני כל הפעלה.`);
+  P(put(root,box(3.4,.3,.55,PAL.dark),0,.15,1.55),`cool`,`מיכל נוזל קירור`,`ריכוז נכון מגן על הכלים ועל המכונה מפני חלודה. מסננים סתומים מורידים את הלחץ ואת איכות החיתוך.`);
+  const tri=triad(tb,[-.2,.5,.08],{X:[1,0,0],Y:[0,0,-1],Z:[0,1,0]});
+  const ax=[{id:`X`,name:`השולחן, ימינה ושמאלה`,col:HEX.X,min:-50,max:50,val:0,unit:`%`,set:v=>{xG.position.x=v/100*1.3}},
+   {id:`Y`,name:`השולחן, קדימה ואחורה`,col:HEX.Y,min:-50,max:50,val:0,unit:`%`,set:v=>{yG.position.z=-.3+v/100*.7}},
+   {id:`Z`,name:`הראש, למעלה ולמטה`,col:HEX.Z,min:0,max:100,val:55,unit:`%`,set:v=>{zG.position.y=-.3+v/100*.9}}];
+  const fx=[{id:`vise`,name:`מלחציים`,note:[`מנקים את השולחן ואת בסיס המלחציים, ומיישרים את הלסת הקבועה במד שעון.`,`החלק יושב על פלטות מקבילות ונדפק קלות כלפי מטה בזמן ההידוק.`,`גובה האחיזה מספיק לכוח החיתוך. חלק שאחוז רק בקצה נשלף.`,`אפס החלק: בדרך כלל פינה של הלסת הקבועה או מרכז החלק.`],apply(){clear(fxg);vise(fxg,0,0)}},
+   {id:`plate`,name:`פלטת קיבוע ומהדקים`,note:[`המהדק לוחץ מעל נקודת תמיכה. לחיצה באוויר מעקמת את החלק.`,`ראש הבורג קרוב לחלק ולא למשענת.`,`בודקים בסימולציה שמסלול הכלי אינו עובר דרך מהדק.`,`בכמה חלקים זהים משתמשים ב-MULTI MODE ביחידה המשותפת.`],
+    apply(){clear(fxg);put(fxg,box(1.5,.06,.7,PAL.pal),0,.03,0);[-.45,.45].forEach(x=>{put(fxg,box(.5,.16,.4,PAL.work),x,.14,0);clamp(fxg,x-.2,.24,-.26);clamp(fxg,x+.2,.24,.26)})}},
+   {id:`rot`,name:`ציר רביעי (מחלק)`,note:[`מרכז הסיבוב של המחלק נמדד ומוזן כאפס החלק בציר הסיבובי.`,`חלק ארוך נתמך בקונוס נגדי קטן שעל השולחן.`,`בתוכנית MAZATROL הפאות מוגדרות ביחידת INDEX.`,`בודקים מרווח בין ראש הספינדל לגוף המחלק בכל הזוויות.`],
+    apply(){clear(fxg);put(fxg,box(.34,.5,.42,PAL.cast),.8,.25,0);put(fxg,cyl(.2,.1,PAL.steel,`x`),.6,.3,0);put(fxg,cyl(.09,1.0,PAL.work,`x`),.05,.3,0);put(fxg,box(.2,.36,.22,PAL.cast),-.6,.18,0);put(fxg,cyl(.04,.14,PAL.dark,`x`,0),-.47,.3,0)}}];
+  return {ax,fx,door:en,views:{out:[[5.4,4.6,7.2],[0,1.7,0]],in:[[1.7,2.5,3.1],[0,1.45,.1]],op:[[0,2.2,5.4],[0,1.7,0]],top:[[0,10,.9],[0,1.2,.1]]}};
+ }
+ function vtc(){
+  P(put(root,box(4.6,.7,2.5,PAL.base),0,.35,-.05),`bed`,`בסיס`,`נושא את השולחן הקבוע מלפנים ואת מסילת העמוד מאחור.`);
+  const tb=grp(root,0,.95,.55);put(tb,box(4.1,.25,.9,PAL.cast));tslots(tb,4.1,.13,-.3,4,.2);
+  P(tb,`tab`,`שולחן קבוע`,`השולחן אינו זז, ולכן משקל החלק אינו משפיע על הדינמיקה של הצירים. מתאים לחלקים ארוכים וכבדים.`);
+  const fxg=grp(tb,0,.125,0);P(fxg,`work`,`חלק העבודה והקיבוע`,`בעבודה בשני אזורים לכל אזור אפס חלק משלו, בדרך כלל G54 ו-G55.`,`#f2b21f`);
+  const xG=grp(root);P(put(xG,box(1.0,.3,1.0,PAL.X),0,.85,-.75),`xs`,`בסיס העמוד (ציר X)`,`העמוד כולו נע לאורך השולחן.`,HEX.X);
+  put(xG,box(.8,2.3,.7,PAL.cast),0,2.15,-.85);
+  const yG=grp(xG);P(put(yG,box(.6,.6,1.6,PAL.Y),0,2.95,-.2),`ys`,`זרוע (ציר Y)`,`מזיזה את הראש קדימה ואחורה מעל השולחן.`,HEX.Y);
+  const zG=grp(yG);P(put(zG,box(.5,.8,.5,PAL.Z),0,2.6,.55),`hd`,`ראש הספינדל (ציר Z)`,`נע למעלה ולמטה בקצה הזרוע.`,HEX.Z);
+  const sph=head(zG,.3);sph.position.set(0,2.2,.55);P(sph,`sp`,`ספינדל וכלי`,`קונוס נקי ומחזיק מהודק. בעמוד נוסע המחסנית נוסעת עם העמוד, כך שהחלפת כלי אפשרית בכל מקום לאורך השולחן.`);
+  const mg=magazine(xG,.5,16,`x`);mg.position.set(-.55,2.5,-.9);P(mg,`mag`,`מחסנית כלים`,`נוסעת עם העמוד.`);
+  const part=put(root,box(.05,.9,.95,PAL.cover),0,1.55,.55);part.visible=false;P(part,`wall`,`מחיצה בין אזורי העבודה`,`מפרידה את השולחן לשני אזורים. המכונה מעבדת באחד בזמן שהמפעיל טוען את השני.`);
+  const en=enclosure(-2.5,2.5,3.7,-1.5,1.3,-2.0,2.0,1.9);
+  P(panel(root,2.85,2.0,1.0,-.6),`cnc`,`לוח הבקרה MAZATROL`,`כתיבת תוכנית, מדידת כלים, קביעת אפס והרצה.`);
+  const tri=triad(tb,[-1.3,.5,.1],{X:[1,0,0],Y:[0,0,-1],Z:[0,1,0]});
+  const ax=[{id:`X`,name:`העמוד, לאורך השולחן`,col:HEX.X,min:-50,max:50,val:-18,unit:`%`,set:v=>{xG.position.x=v/100*3.2}},
+   {id:`Y`,name:`הראש, קדימה ואחורה`,col:HEX.Y,min:-50,max:50,val:0,unit:`%`,set:v=>{yG.position.z=v/100*.7}},
+   {id:`Z`,name:`הראש, למעלה ולמטה`,col:HEX.Z,min:0,max:100,val:62,unit:`%`,set:v=>{zG.position.y=-.35+v/100*.8}}];
+  const fx=[{id:`long`,name:`חלק ארוך אחד`,note:[`תומכים בחלק לכל אורכו, על פלטות מקבילות בגובה אחיד.`,`מהדקים במרווחים קבועים, כל מהדק מעל נקודת תמיכה.`,`מיישרים את החלק לציר X במד שעון או בחיישן מגע.`,`בחלק ארוך מתחשבים בהתארכות תרמית: מודדים אחרי שהחלק והמכונה מתייצבים.`],
+    apply(){clear(fxg);part.visible=false;put(fxg,box(3.4,.18,.42,PAL.work),0,.17,0);[-1.4,-.5,.5,1.4].forEach(x=>{put(fxg,box(.1,.08,.5,PAL.dark),x,.04,0);clamp(fxg,x,.28,-.28);clamp(fxg,x,.28,.28)})}},
+   {id:`pend`,name:`שני אזורי עבודה (פנדל)`,note:[`מחיצה באמצע השולחן. מעבדים בצד אחד וטוענים בצד השני.`,`לכל אזור אפס חלק משלו ותוכנית או תת-תוכנית משלו.`,`דלת האזור שבו טוענים פתוחה רק כשהעמוד נמצא בצד השני.`,`בודקים שהעמוד אינו חוצה את המחיצה בתנועה מהירה.`],
+    apply(){clear(fxg);part.visible=true;vise(fxg,-1.1,0);vise(fxg,1.1,0)}}];
+  return {ax,fx,door:en,views:{out:[[6.2,4.8,7.6],[0,1.6,0]],in:[[1.9,2.5,3.2],[-.2,1.4,.3]],op:[[0,2.2,5.6],[0,1.6,.2]],top:[[0,11,.9],[0,1.2,.1]]}};
+ }
+ function bridge(o){
+  P(put(root,box(2.3,.6,5.4,PAL.base),0,.3,0),`bed`,`מיטה`,`ארוכה כדי שהשולחן יעבור כולו מתחת לגשר.`);
+  [-1.45,1.45].forEach((x,i)=>P(put(root,box(.5,3.1,.9,PAL.cast),x,1.55,-.6),`col`+i,`עמוד`,`שני העמודים והקורה יוצרים מסגרת סגורה. המסגרת הזו היא מקור הקשיחות של מכונת גשר.`));
+  P(put(root,box(3.5,.7,.8,PAL.cast),0,3.2,-.6),`beam`,`קורת הגשר`,`נושאת את הסדן ואת הראש לרוחב המכונה.`);
+  const xG=grp(root);const tb=grp(xG,0,.73,0);let cG=null;
+  if(o.round){put(tb,box(2.0,.25,2.0,PAL.X));cG=grp(tb,0,.2,0);put(cG,cyl(.92,.16,PAL.R2));put(cG,box(1.84,.02,.06,PAL.dark),0,.085,0);put(cG,box(.06,.02,1.84,PAL.dark),0,.085,0);
+   P(cG,`ctab`,`שולחן עגול (ציר C)`,`משמש גם כספינדל חריטה אנכי וגם כציר מיקום לכרסום. החלק נאחז בלסתות או במהדקים, ומאזנים אותו לפני חריטה במהירות.`,HEX.R2)}
+  else{put(tb,box(1.8,.25,2.7,PAL.X));for(let k=0;k<5;k++)put(tb,box(.05,.012,2.7,PAL.dark),-.6+k*.3,.13,0)}
+  P(tb,`tab`,o.round?`בסיס השולחן (ציר X)`:`שולחן (ציר X)`,`נע קדימה ואחורה מתחת לגשר. זה הציר הארוך של המכונה.`,HEX.X);
+  const fxg=grp(cG||tb,0,cG?.08:.125,0);P(fxg,`work`,`חלק העבודה והקיבוע`,`חלקים גדולים מקובעים ישירות לשולחן. האפס נקבע בחיישן מגע, כי קשה למקם חלק כבד בדיוק.`,`#f2b21f`);
+  const yG=grp(root);P(put(yG,box(.85,.95,.5,PAL.Y),0,3.15,-.02),`ys`,`סדן הראש (ציר Y)`,`נע לרוחב, לאורך קורת הגשר.`,HEX.Y);
+  const zG=grp(yG);P(put(zG,box(.46,1.7,.46,PAL.Z),0,2.75,.42),`hd`,`ראם (ציר Z)`,`עמוד הספינדל שיורד אל החלק. ככל שהוא יוצא יותר, הקשיחות קטנה, ולכן מעדיפים כלי קצר ושולחן גבוה.`,HEX.Z);
+  const hC=grp(zG,0,1.9,.42),hB=grp(hC);
+  if(o.tilt){put(hC,box(.56,.2,.5,PAL.R2),0,.02,0);put(hB,cyl(.2,.5,PAL.R,`x`));const h=head(hB,.28);h.position.y=-.05;
+   P(hB,`bhead`,`ראש נוטה (ציר B)`,`מטה את הספינדל מאנכי לאופקי ולכל זווית ביניהם, כדי להגיע לצדי החלק בלי להפוך אותו.`,HEX.R)}
+  else{const h=head(hC,.3);h.position.y=.05;P(h,`sp`,`ספינדל וכלי`,`ספינדל אנכי קבוע. לעיבוד צדדים משתמשים בראשי זווית שמוחלפים מהמחסנית.`)}
+  const mg=grp(root,-2.15,1.7,-.6);put(mg,box(.5,1.9,1.3,PAL.cover));for(let k=0;k<10;k++)put(mg,cyl(.055,.24,k%3?PAL.dark:PAL.tool,`x`),.3,-.75+Math.floor(k/2)*.37,-.3+(k%2)*.6);
+  P(mg,`mag`,`מחסנית כלים`,`מחסנית גדולה לכלים ארוכים וכבדים, ובמכונות 5 פאות גם לראשי זווית.`);
+  P(panel(root,2.6,1.9,1.5,-.6),`cnc`,`לוח הבקרה MAZATROL`,`במכונות 5 צירים המסך מציג גם את סימולציית ההתנגשות. מריצים אותה לפני כל תוכנית חדשה.`);
+  const en=enclosure(-1.95,1.95,2.2,-2.75,2.75,-1.3,1.3,1.2);
+  const tri=triad(tb,[-.75,.6,.9],{X:[0,0,1],Y:[1,0,0],Z:[0,1,0]});
+  const ax=[{id:`X`,name:`השולחן, קדימה ואחורה`,col:HEX.X,min:-50,max:50,val:10,unit:`%`,set:v=>{xG.position.z=v/100*2.4}},
+   {id:`Y`,name:`הראש, לרוחב הגשר`,col:HEX.Y,min:-50,max:50,val:0,unit:`%`,set:v=>{yG.position.x=v/100*1.9}},
+   {id:`Z`,name:`הראם, למעלה ולמטה`,col:HEX.Z,min:0,max:100,val:72,unit:`%`,set:v=>{zG.position.y=-.2+v/100*.9}}];
+  if(o.tilt){ax.push({id:`B`,name:`הטיית הספינדל`,col:HEX.R,min:-30,max:120,val:0,unit:`°`,set:v=>{hB.rotation.x=-v*Math.PI/180}});
+   if(!o.round)ax.push({id:`C`,name:`סיבוב הראש`,col:HEX.R2,min:-180,max:180,val:0,unit:`°`,set:v=>{hC.rotation.y=v*Math.PI/180}})}
+  if(o.round)ax.push({id:`C`,name:`סיבוב השולחן`,col:HEX.R2,min:0,max:360,val:0,unit:`°`,set:v=>{cG.rotation.y=v*Math.PI/180}});
+  const fx=o.round?[
+   {id:`ring`,name:`טבעת בלסתות`,note:[`מרכזים את החלק במד שעון תוך סיבוב איטי של השולחן.`,`לסתות מהודקות באופן שווה. טבעת דקה מתעוותת בלחץ.`,`חלק לא סימטרי מאזנים במשקולות לפני חריטה במהירות.`,`מגבילים את הסל"ד ביחידה המשותפת לפי קוטר החלק והאחיזה.`],
+    apply(){clear(fxg);put(fxg,cyl(.62,.3,PAL.work),0,.2,0);put(fxg,cyl(.4,.32,PAL.dark),0,.2,0);for(let k=0;k<4;k++){const j=grp(fxg);j.rotation.y=k*Math.PI/2;put(j,box(.18,.2,.2,PAL.dark),.74,.12,0)}}},
+   {id:`house`,name:`בית מרובע במהדקים`,note:[`חלק מרובע מקובע במהדקים על השולחן העגול, כשהמרכז שלו על מרכז הסיבוב.`,`חורטים את הקדחים ומכרסמים את הפאות באותה העמדה.`,`בודקים שהמהדקים אינם בולטים למסלול כלי החריטה.`,`חלק לא מאוזן: מהירות חריטה נמוכה, או משקולות נגד.`],
+    apply(){clear(fxg);put(fxg,box(.9,.45,.9,PAL.work),0,.27,0);put(fxg,cyl(.26,.47,PAL.dark),0,.27,0);[[.55,.55],[-.55,.55],[.55,-.55],[-.55,-.55]].forEach(p=>clamp(fxg,p[0],.1,p[1]))}}]:[
+   {id:`big`,name:`חלק גדול על השולחן`,note:[`מניחים את החלק על תמיכות מפולסות. חלק גדול שנלחץ על שולחן לא ישר מתעקם וחוזר אחרי השחרור.`,`מהדקים מעל התמיכות, בסדר מהמרכז החוצה.`,`מודדים את מיקום החלק בחיישן מגע ומעדכנים את האפס.`,`מחלקים את העיבוד לקדם, שחרור והידוק מחדש, ואז גימור.`],
+    apply(){clear(fxg);put(fxg,box(1.3,.45,1.9,PAL.work),0,.3,0);[-.8,0,.8].forEach(z=>{clamp(fxg,-.72,.1,z);clamp(fxg,.72,.1,z);put(fxg,box(1.5,.07,.1,PAL.dark),0,.035,z)})}},
+   {id:`mold`,name:`גוש תבנית`,note:[`הגוש מקובע מהצדדים או מלמטה, כדי שהפנים העליונים יהיו פנויים לגמרי.`,`עיבוד קדם משאיר תוספת אחידה לגימור.`,`בגימור תלת-ממדי עובדים במצב דיוק גבוה ובתצורת SMC שמתאימה לחלקות.`,`כלי קצר ככל האפשר. במכונה עם ראש נוטה מטים את הכלי כדי לקצר אותו.`],
+    apply(){clear(fxg);put(fxg,box(1.1,.6,1.4,PAL.work),0,.3,0);put(fxg,box(.7,.02,.9,PAL.dark),0,.605,0);[-.5,.5].forEach(z=>{put(fxg,box(.16,.16,.2,PAL.dark),-.65,.08,z);put(fxg,box(.16,.16,.2,PAL.dark),.65,.08,z)})}}];
+  return {ax,fx,door:en,views:{out:[[6.4,5.2,7.6],[0,1.6,0]],in:[[2.2,2.6,3.2],[0,1.4,.2]],op:[[.3,2.4,6.4],[0,1.6,0]],top:[[0,12,1],[0,1,0]]}};
+ }
+ function hmc(){
+  P(put(root,box(3.2,.6,1.5,PAL.base),0,.3,-1.25),`bed`,`מיטה`,`בצורת T: העמוד נע לרוחב בחלק האחורי, והשולחן נע אל הספינדל בחלק הקדמי.`);
+  put(root,box(1.7,.6,2.8,PAL.base),0,.3,.9);
+  const xG=grp(root);P(put(xG,box(1.2,2.9,.9,PAL.X),0,2.05,-1.35),`col`,`עמוד (ציר X)`,`נע ימינה ושמאלה ונושא את ראש הספינדל.`,HEX.X);
+  const yG=grp(xG);P(put(yG,box(.7,.7,.95,PAL.Y),0,1.9,-.82),`hd`,`ראש הספינדל (ציר Y)`,`נע למעלה ולמטה על העמוד.`,HEX.Y);
+  const sg=grp(yG,0,1.9,-.34);put(sg,cyl(.17,.4,PAL.steel,`z`),0,0,.2);put(sg,cyl(.13,.16,PAL.dark,`z`,.09),0,0,.48);put(sg,cyl(.05,.3,PAL.tool,`z`),0,0,.7);
+  P(sg,`sp`,`ספינדל אופקי וכלי`,`השבבים נופלים מהחלק בכוח הכובד ואינם נערמים בכיסים. זה היתרון הגדול של עיבוד אופקי.`);
+  const zG=grp(root);P(put(zG,box(1.35,.2,1.35,PAL.Z),0,.7,.95),`zs`,`סדן השולחן (ציר Z)`,`מקרב את החלק אל הספינדל ומרחיק אותו.`,HEX.Z);
+  const bG=grp(zG,0,.8,.95);put(bG,cyl(.6,.1,PAL.R));put(bG,box(1.0,.12,1.0,PAL.pal),0,.11,0);
+  P(bG,`btab`,`שולחן סיבובי ופלטה (ציר B)`,`מסובב את המגדל כדי להביא פאה אחרת אל הספינדל. הפלטה ננעלת על קונוסים, ומנקים אותם מאוויר ושבבים בכל החלפה.`,HEX.R);
+  const fxg=grp(bG,0,.17,0);P(fxg,`work`,`חלקי העבודה והקיבוע`,`לכל פאה של המגדל אפס חלק משלה. מקובל להגדיר את מרכז הסיבוב של השולחן ולחשב ממנו.`,`#f2b21f`);
+  const st=grp(root,0,0,3.05);put(st,box(1.3,.7,1.2,PAL.base),0,.35,0);put(st,box(1.0,.12,1.0,PAL.pal),0,.76,0);const fx2=grp(st,0,.82,0);
+  P(st,`apc`,`עמדת טעינה ומחליף פלטות`,`המפעיל פורק וטוען חלקים על הפלטה שבחוץ בזמן שהמכונה עובדת על השנייה. ההחלפה מתבצעת רק כשדלת עמדת הטעינה סגורה והמפעיל אישר.`);
+  const mg=magazine(root,.85,24,`x`);mg.position.set(-1.75,2.3,-1.3);P(mg,`mag`,`מחסנית כלים`,`במכונות אופקיות המחסנית גדולה, כי כל חלק עובר הרבה פעולות בהעמדה אחת. משתמשים בכלים רזרביים ובמגבלת חיי כלי לעבודה ללא השגחה.`);
+  P(panel(root,2.7,1.95,1.2,-.7),`cnc`,`לוח הבקרה MAZATROL`,`כולל את ניהול הפלטות: איזו תוכנית שייכת לאיזו פלטה ובאיזה סדר הן רצות.`);
+  const en=enclosure(-2.3,2.3,3.7,-2.0,2.25,-.8,.8,.9);
+  const tri=triad(fxg,[0,1.25,0],{X:[-1,0,0],Y:[0,1,0],Z:[0,0,-1]});
+  const ax=[{id:`X`,name:`העמוד, ימינה ושמאלה`,col:HEX.X,min:-50,max:50,val:0,unit:`%`,set:v=>{xG.position.x=v/100*1.4}},
+   {id:`Y`,name:`הראש, למעלה ולמטה`,col:HEX.Y,min:0,max:100,val:35,unit:`%`,set:v=>{yG.position.y=-.55+v/100*1.5}},
+   {id:`Z`,name:`השולחן, אל הספינדל וממנו`,col:HEX.Z,min:0,max:100,val:45,unit:`%`,set:v=>{zG.position.z=-.2+v/100*.75}},
+   {id:`B`,name:`סיבוב השולחן`,col:HEX.R,min:0,max:360,val:0,unit:`°`,step:15,set:v=>{bG.rotation.y=v*Math.PI/180}}];
+  function tomb(g){put(g,box(.5,1.1,.5,PAL.cast),0,.55,0);for(let k=0;k<4;k++){const f=grp(g);f.rotation.y=k*Math.PI/2;[.32,.8].forEach(y=>{put(f,box(.32,.3,.1,PAL.work),0,y,.3);put(f,box(.36,.04,.06,PAL.dark),0,y+.17,.33)})}}
+  const fx=[{id:`tomb`,name:`מגדל עם חלקים ב-4 פאות`,note:[`מגדל ריבועי נושא כמה חלקים בכל פאה. מחזור אחד מעבד את כולם.`,`לכל פאה אפס משלה. מזינים את מיקום המגדל פעם אחת ומשתמשים בתת-תוכניות.`,`מאזנים את העומס: כלי אחד עובר על כל החלקים לפני החלפת כלי, כדי לחסוך החלפות.`,`בודקים מרווח בין הכלי הארוך ביותר למגדל בזמן סיבוב ציר B.`],apply(){clear(fxg);clear(fx2);tomb(fxg);tomb(fx2)}},
+   {id:`angle`,name:`זווית קיבוע עם חלק גדול`,note:[`חלק גדול מקובע על זווית, כשהפנים לעיבוד פונים אל הספינדל.`,`מעבדים שלוש פאות בסיבוב השולחן, בלי לפרק.`,`תומכים באזורים דקים כדי למנוע רעידות.`,`מודדים את החלק בחיישן מגע אחרי ההידוק.`],
+    apply(){clear(fxg);clear(fx2);[fxg,fx2].forEach(g=>{put(g,box(.9,.1,.5,PAL.cast),0,.05,.2);put(g,box(.9,1.0,.1,PAL.cast),0,.5,.4);put(g,box(.7,.75,.3,PAL.work),0,.5,.2);clamp(g,-.3,.92,.2);clamp(g,.3,.92,.2)})}},
+   {id:`cube`,name:`חלק קובייתי ישירות על הפלטה`,note:[`החלק מקובע מלמטה, וארבע הפאות הצדדיות פנויות לעיבוד.`,`מתאים לבתי משאבות, בתי תמסורת וגופי שסתומים.`,`מרכז החלק קרוב למרכז הסיבוב, כדי לקצר תנועות ולשמור על דיוק בין הפאות.`,`קדחים נגדיים מעבדים משני הצדדים בסיבוב של 180 מעלות.`],
+    apply(){clear(fxg);clear(fx2);[fxg,fx2].forEach(g=>{put(g,box(.62,.7,.62,PAL.work),0,.35,0);put(g,cyl(.16,.64,PAL.dark,`z`),0,.4,0);put(g,cyl(.16,.64,PAL.dark,`x`),0,.4,0)})}}];
+  return {ax,fx,door:en,views:{out:[[6.2,5,7],[0,1.5,.4]],in:[[2.3,2.5,1.6],[0,1.5,.3]],op:[[2.6,2.4,5.6],[0,1.5,.8]],top:[[0,11.5,1.4],[0,1,.5]]}};
+ }
+ function variaxis(){
+  P(put(root,box(2.8,.7,2.7,PAL.base),0,.35,0),`bed`,`בסיס`,`נושא את יחידת השולחן הנוטה מלפנים ואת המסגרת של הראש מאחור.`);
+  [-1.25,1.25].forEach((x,i)=>P(put(root,box(.4,2.5,1.5,PAL.cast),x,1.95,-.55),`col`+i,`עמוד צד`,`יחד עם הקורה העליונה יוצר מסגרת קשיחה סביב אזור העבודה.`));
+  P(put(root,box(2.9,.5,1.0,PAL.cast),0,3.3,-.6),`beam`,`קורה עליונה`,`נושאת את הסדן של הראש.`);
+  const xG=grp(root);P(put(xG,box(.8,.62,.5,PAL.X),0,3.22,.1),`xs`,`סדן הראש (ציר X)`,`נע ימינה ושמאלה על הקורה.`,HEX.X);
+  const zG=grp(xG);P(put(zG,box(.46,1.3,.46,PAL.Z),0,2.85,.3),`hd`,`ראש הספינדל (ציר Z)`,`נע למעלה ולמטה.`,HEX.Z);
+  const sph=head(zG,.3);sph.position.set(0,2.2,.3);P(sph,`sp`,`ספינדל וכלי`,`ב-5 צירים אורך הכלי והמחזיק נכנסים לחישוב המיקום. אורך שגוי ב-TOOL DATA הופך לשגיאת מיקום שגדלה עם הזווית.`);
+  const yG=grp(root);P(put(yG,box(1.9,.15,1.4,PAL.Y),0,.78,.3),`ys`,`סדן השולחן (ציר Y)`,`מזיז את כל יחידת השולחן הנוטה קדימה ואחורה.`,HEX.Y);
+  [-.92,.92].forEach(x=>put(yG,box(.22,.75,.5,PAL.cast),x,1.22,.3));
+  const aG=grp(yG,0,1.38,.3);put(aG,box(1.5,.16,.9,PAL.R),0,-.36,0);[-.76,.76].forEach(x=>put(aG,box(.1,.5,.5,PAL.R),x,-.14,0));put(aG,cyl(.12,1.72,PAL.dark,`x`));
+  P(aG,`atab`,`עריסה נוטה (ציר A)`,`מטה את השולחן סביב ציר X. ההטיה מאפשרת להגיע לצדי החלק ולזוויות, ובעיבוד סימולטני היא נעה תוך כדי חיתוך.`,HEX.R);
+  const cG=grp(aG,0,-.26,0);put(cG,cyl(.44,.1,PAL.R2));put(cG,box(.86,.012,.05,PAL.dark),0,.052,0);put(cG,box(.05,.012,.86,PAL.dark),0,.052,0);
+  P(cG,`ctab`,`שולחן עגול (ציר C)`,`מסתובב 360 מעלות. מרכז הסיבוב שלו הוא נקודת הייחוס של כל החישובים ב-5 צירים, ולכן אפס החלק נקבע קרוב אליו.`,HEX.R2);
+  const fxg=grp(cG,0,.05,0);P(fxg,`work`,`חלק העבודה והקיבוע`,`מגביהים את החלק מעל השולחן כדי שהראש יגיע לצדדים בלי לפגוש את השולחן.`,`#f2b21f`);
+  const mg=magazine(root,.6,20,`x`);mg.position.set(-1.6,2.5,-.6);P(mg,`mag`,`מחסנית כלים`,`כלים קצרים וקשיחים נותנים את התוצאה הטובה ביותר ב-5 צירים, כי אפשר להטות את החלק במקום להאריך את הכלי.`);
+  P(panel(root,2.4,2.0,1.2,-.6),`cnc`,`לוח הבקרה MAZATROL`,`ב-5 צירים בודקים כל תוכנית בסימולציית המכונה המלאה לפני הרצה.`);
+  const en=enclosure(-2.0,2.0,4.25,-1.5,1.45,-1.0,1.0,.95);
+  const tri=triad(fxg,[0,.75,0],{X:[1,0,0],Y:[0,0,-1],Z:[0,1,0]});
+  const ax=[{id:`X`,name:`הראש, ימינה ושמאלה`,col:HEX.X,min:-50,max:50,val:0,unit:`%`,set:v=>{xG.position.x=v/100*1.3}},
+   {id:`Y`,name:`השולחן, קדימה ואחורה`,col:HEX.Y,min:-50,max:50,val:0,unit:`%`,set:v=>{yG.position.z=v/100*.8}},
+   {id:`Z`,name:`הראש, למעלה ולמטה`,col:HEX.Z,min:0,max:100,val:85,unit:`%`,set:v=>{zG.position.y=-.2+v/100*.9}},
+   {id:`A`,name:`הטיית השולחן`,col:HEX.R,min:-120,max:30,val:0,unit:`°`,set:v=>{aG.rotation.x=v*Math.PI/180}},
+   {id:`C`,name:`סיבוב השולחן`,col:HEX.R2,min:0,max:360,val:0,unit:`°`,set:v=>{cG.rotation.y=v*Math.PI/180}}];
+  const fx=[{id:`vise5`,name:`מלחציים מוגבהים`,note:[`מלחציים צרים על מגביה נותנים לראש גישה לחמש פאות.`,`אוחזים ב-3 עד 5 מ"מ מהחומר, בדרך כלל על מדרגה שהוכנה מראש.`,`קובעים את אפס החלק קרוב למרכז הסיבוב של השולחן. סטייה של יותר מ-3 מ"מ בפיצוי הדינמי מפעילה אזעקה 137.`,`בודקים בסימולציה את הזוויות הקיצוניות של ציר A.`],
+    apply(){clear(fxg);put(fxg,cyl(.2,.22,PAL.cast),0,.11,0);put(fxg,box(.36,.1,.22,PAL.dark),0,.27,0);put(fxg,box(.09,.12,.22,PAL.dark),-.135,.38,0);put(fxg,box(.09,.12,.22,PAL.dark),.135,.38,0);put(fxg,box(.26,.24,.26,PAL.work),0,.5,0)}},
+   {id:`dove`,name:`קיבוע זנב יונה`,note:[`חורצים זנב יונה בתחתית הגלם בפעולה מקדימה.`,`אחיזה קטנה מאוד שמשאירה את כל החלק חשוף, כולל חלקים גבוהים.`,`מתאים לחלקי תעופה ורפואה שמעובדים מכל הכיוונים.`,`בסוף מנתקים את החלק מהבסיס בפעולה נפרדת.`],
+    apply(){clear(fxg);put(fxg,cyl(.18,.25,PAL.cast),0,.125,0);put(fxg,box(.2,.06,.14,PAL.dark),0,.28,0);put(fxg,box(.22,.5,.22,PAL.work),0,.56,0)}},
+   {id:`chk`,name:`תפסנית על השולחן`,note:[`לחלקים עגולים. התפסנית ממורכזת על מרכז הסיבוב של ציר C.`,`בודקים ריכוז במד שעון תוך סיבוב ציר C.`,`גובה הלסתות מגביל את הגישה לחלק התחתון. משתמשים בלסתות גבוהות או במגביה.`,`במכונות עם אפשרות חריטה מאזנים את החלק.`],
+    apply(){clear(fxg);put(fxg,cyl(.3,.16,PAL.steel),0,.08,0);for(let k=0;k<3;k++){const j=grp(fxg);j.rotation.y=k*2*Math.PI/3;put(j,box(.12,.12,.1,PAL.dark),.2,.22,0)}put(fxg,cyl(.14,.42,PAL.work),0,.37,0)}}];
+  return {ax,fx,door:en,views:{out:[[5.6,4.8,6.8],[0,1.7,0]],in:[[1.7,2.4,2.9],[0,1.4,.3]],op:[[0,2.2,5.2],[0,1.6,.2]],top:[[0,10.5,1],[0,1.2,.2]]}};
+ }
+ const BUILD={
+  qt:()=>lathe({}), qtmsy:()=>lathe({driven:1,y:1,c:1,sub:1}), multiplex:()=>lathe({driven:1,twin:1,sub:1,c:1}),
+  hqr:()=>lathe({driven:1,lower:1,sub:1,c:1}), integrex:()=>lathe({mill:1,lower:1,sub:1,c:1,driven:1}),
+  integrexv:()=>bridge({round:1,tilt:1}), vmc, vtc, fjv:()=>bridge({}), bridge5:()=>bridge({tilt:1}), hmc, variaxis};
+
+ /* ----- מנוע ----- */
+ function cssCol(v,fb){const s=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return s||fb}
+ function applyShell(){shell.forEach(o=>{o.visible=shellMode!==2;o.material.opacity=shellMode===1?.93:.13;o.material.depthWrite=shellMode===1});glass.forEach(o=>{o.visible=shellMode!==2;o.material.opacity=shellMode===1?.28:.16});dirty=true}
+ function hl(){reg.forEach(r=>r.obj.traverse(o=>{if(o.material&&o.material.emissive&&!o.userData.shell){let p=o,id=null;while(p&&!id){id=p.userData.part;p=p.parent}o.material.emissive.setHex(id===selId&&selId?0x3a3206:0)}}));dirty=true}
+ function frame(){raf=0;let again=false;
+  if(anim){const k=Math.min(1,(performance.now()-anim.t0)/anim.ms),e=k*k*(3-2*k);camera.position.lerpVectors(anim.p0,anim.p1,e);controls.target.lerpVectors(anim.q0,anim.q1,e);if(k>=1)anim=null;else again=true;dirty=true}
+  if(auto&&!anim){root.rotation.y+=.0025;dirty=true;again=true}
+  if(dirty){controls.update();renderer.render(scene,camera);dirty=false}
+  if(again)kick()}
+ function kick(){if(!raf)raf=requestAnimationFrame(frame)}
+ function size(){if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;kick()}
+ function pickAt(ev){const r=renderer.domElement.getBoundingClientRect(),m=new T.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1),rc=new T.Raycaster();rc.setFromCamera(m,camera);
+  const hits=rc.intersectObjects(root.children,true);for(const h of hits){let o=h.object,sk=false,id=null;if(!o.visible)continue;let p=o;while(p){if(p.userData.shell&&!p.userData.part)sk=true;if(!id&&p.userData.part)id=p.userData.part;if(p.visible===false)sk=true;p=p.parent}
+   if(sk&&id!==`door`)continue;if(id===`door`&&shellMode!==1)continue;if(id)return id}return null}
+ const api={
+  ok:()=>!!(window.THREE&&window.THREE.OrbitControls),
+  mount(el,id,opt){api.unmount();opt=opt||{};T=window.THREE;host=el;onPick=opt.onPick||null;auto=!!opt.auto&&!matchMedia(`(prefers-reduced-motion: reduce)`).matches;
+   renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setClearColor(0,0);el.appendChild(renderer.domElement);
+   scene=new T.Scene();camera=new T.PerspectiveCamera(34,1,.1,100);
+   scene.add(new T.HemisphereLight(0xffffff,0x56626e,.95));const dl=new T.DirectionalLight(0xffffff,.55);dl.position.set(4,9,6);scene.add(dl);const d2=new T.DirectionalLight(0xffffff,.22);d2.position.set(-6,4,-3);scene.add(d2);
+   const gc=new T.Color(cssCol(`--line`,`#cfd8e0`));const gr=new T.GridHelper(14,28,gc,gc);gr.material.transparent=true;gr.material.opacity=.7;scene.add(gr);
+   root=new T.Group();scene.add(root);reg=[];shell=[];glass=[];selId=null;shellMode=opt.shell==null?0:opt.shell;
+   controls=new T.OrbitControls(camera,renderer.domElement);controls.enablePan=!opt.auto;controls.enableZoom=!opt.auto;controls.minDistance=2;controls.maxDistance=22;controls.maxPolarAngle=Math.PI*.52;
+   controls.addEventListener(`change`,()=>{dirty=true;kick()});controls.addEventListener(`start`,()=>{if(auto){auto=false}});
+   cur=BUILD[id]();cur.id=id;cur.ax.forEach(a=>a.set(a.val));cur.fx[0].apply();cur.fxId=cur.fx[0].id;applyShell();
+   const v=cur.views.out;camera.position.set(...v[0]);controls.target.set(...v[1]);
+   const cv=renderer.domElement;cv.addEventListener(`pointerdown`,e=>{down=[e.clientX,e.clientY]});
+   cv.addEventListener(`pointerup`,e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d<7){const id=pickAt(e);if(id){api.select(id);if(onPick)onPick(id)}}});
+   if(window.ResizeObserver){ro=new ResizeObserver(size);ro.observe(el)}size();kick();return api},
+  unmount(){if(raf)cancelAnimationFrame(raf);raf=0;if(ro){ro.disconnect();ro=null}if(controls){controls.dispose();controls=null}
+   if(root){clear(root);root=null}if(renderer){renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();if(renderer.domElement.parentNode)renderer.domElement.parentNode.removeChild(renderer.domElement);renderer=null}host=null;cur=null;anim=null},
+  axes:()=>cur?cur.ax:[], parts:()=>reg, fixtures:()=>cur?cur.fx:[], fixtureId:()=>cur?cur.fxId:null,
+  setAxis(id,v){if(!cur)return;const a=cur.ax.find(x=>x.id===id);if(!a)return;a.val=Math.max(a.min,Math.min(a.max,v));a.set(a.val);dirty=true;kick();const el=document.getElementById(`ax-`+id);if(el){el.value=a.val;const o=document.getElementById(`axo-`+id);if(o)o.textContent=Math.round(a.val)+a.unit}},
+  setFixture(id){const f=cur.fx.find(x=>x.id===id);if(!f)return;f.apply();cur.fxId=id;hl();dirty=true;kick()},
+  select(id){selId=id===selId?null:id;hl();kick();return selId},
+  selected:()=>selId,
+  view(k){const v=cur.views[k];if(!v)return;auto=false;if(k===`in`&&shellMode===1){shellMode=0;applyShell()}
+   anim={t0:performance.now(),ms:matchMedia(`(prefers-reduced-motion: reduce)`).matches?1:520,p0:camera.position.clone(),p1:new T.Vector3(...v[0]),q0:controls.target.clone(),q1:new T.Vector3(...v[1])};root.rotation.y=0;kick()},
+  shell(m){shellMode=m;applyShell();kick()}, shellMode:()=>shellMode,
+  door(t){if(cur&&cur.door){cur.door.set(t?1:0);dirty=true;kick()}},
+  redraw(){dirty=true;kick()}
+ };
+ return api;
+})();
+
+/* ---------- האפליקציה ---------- */
+(function(){
+ const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':`&amp;`,'<':`&lt;`,'>':`&gt;`,'"':`&quot;`}[c]));
+ const F=s=>esc(s).replace(/\[\[(.+?)\]\]/g,`<kbd class="k">$1</kbd>`).replace(/\*\*(.+?)\*\*/g,`<strong>$1</strong>`);
+ const KEY=`opguide.v1`;
+ let st={m:`lathe`,c:`smooth`,chk:{},calc:`speed`,model:`integrex`,mi:`day`,pt:`units`,mt:`ax`};
+ try{const s=JSON.parse(localStorage.getItem(KEY)||`null`);if(s&&typeof s===`object`)st=Object.assign(st,s)}catch(e){}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+ const MN={lathe:`מחרטה`,mc:`מרכז עיבוד`},CN={smooth:`Smooth`,matrix:`Matrix`,'640':`Fusion 640`};
+ const SEV={crit:`לעצור ולקרוא לטכנאי`,warn:`לבדוק לפני שממשיכים`,info:`לתקן ולהמשיך`};
+ const main=$(`#main`);let pending=null;
+ const ROUTES=[[`home`,`בית`],[`operate`,`הפעלה`],[`models`,`תלת-ממד`],[`alarms`,`אזעקות`],[`calc`,`מחשבונים`],[`program`,`תכנות`],[`maint`,`תחזוקה`],[`trouble`,`תקלות`],[`machines`,`מכונות`],[`safety`,`בטיחות`],[`cam`,`SolidCAM`],[`more`,`עוד`]];
+ const ICON={home:`<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>`,operate:`<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>`,models:`<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/>`,alarms:`<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>`,more:`<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>`};
+
+ function sheet(t,p,no){return `<section class="sheet"><div class="sheet-t"><h1>${t}</h1><p>${p}</p></div><div class="sheet-b"><div><small>SHEET</small><b>${no} / 11</b></div><div><small>UNIT</small><b>${st.m===`lathe`?`LATHE`:`M/C`}</b></div><div><small>CNC</small><b>${st.c===`640`?`F-640`:st.c.toUpperCase()}</b></div></div></section>`}
+ function ctxChips(withCtrl){return `<div class="stack" style="gap:8px"><div class="chips" role="group" aria-label="סוג מכונה">${Object.keys(MN).map(k=>`<button class="chip" data-m="${k}" aria-pressed="${st.m===k}">${MN[k]}</button>`).join(``)}</div>${withCtrl?`<div class="chips" role="group" aria-label="סוג בקר">${Object.keys(CN).map(k=>`<button class="chip" data-c="${k}" aria-pressed="${st.c===k}"><span class="ltr">${CN[k]}</span></button>`).join(``)}</div>`:``}</div>`}
+ function bindCtx(re){$$(`[data-m]`,main).forEach(b=>b.onclick=()=>{st.m=b.dataset.m;save();re();topCtx()});$$(`[data-c]`,main).forEach(b=>b.onclick=()=>{st.c=b.dataset.c;save();re();topCtx()})}
+ function topCtx(){$(`#ctx`).innerHTML=`<button id="cm" aria-label="החלפת סוג מכונה">${MN[st.m]}</button><button id="cc" aria-label="החלפת בקר"><span class="ltr">${CN[st.c]}</span></button>`;
+  $(`#cm`).onclick=()=>{st.m=st.m===`lathe`?`mc`:`lathe`;save();route()};$(`#cc`).onclick=()=>{const k=Object.keys(CN);st.c=k[(k.indexOf(st.c)+1)%k.length];save();route()}}
+ function go(r,id,extra){pending=id||null;if(extra)Object.assign(st,extra);if(location.hash===`#`+r)route();else location.hash=r}
+ function afterRender(){if(!pending)return;const el=main.querySelector(`[data-id="${pending}"]`);pending=null;if(el){if(el.tagName===`DETAILS`)el.open=true;el.scrollIntoView({block:`start`});el.classList.add(`hl`);setTimeout(()=>el.classList.remove(`hl`),1600)}}
+
+ /* ----- חיפוש ----- */
+ let IDX=null;
+ function index(){if(IDX)return IDX;const I=[];
+  D.proc.forEach(p=>I.push({k:`הפעלה · ${MN[p.m]}`,t:p.t,s:(p.t+` `+p.s.join(` `)+` `+(p.w||[]).join(` `)).toLowerCase(),r:`operate`,id:p.id,x:{m:p.m,c:p.c.indexOf(st.c)<0?p.c[0]:st.c}}));
+  D.alarms.forEach(a=>I.push({k:`אזעקה ${a.n}`,t:a.nm,s:(a.n+` `+a.nm+` `+a.he+` `+a.act).toLowerCase(),r:`alarms`,id:`al-`+a.n,q:String(a.n)}));
+  D.plc.forEach(a=>I.push({k:`אזעקת PLC ${a.n}`,t:a.nm,s:(a.n+` `+a.nm+` `+a.act).toLowerCase(),r:`alarms`,id:`plc-`+a.n,q:String(a.n)}));
+  D.trouble.forEach(t=>I.push({k:`פתרון תקלות`,t:t.t,s:(t.t+` `+t.tags+` `+t.c.join(` `)+` `+t.f.join(` `)).toLowerCase(),r:`trouble`,id:t.id}));
+  [`mc`,`lathe`].forEach(m=>D.units[m].forEach(g=>g.items.forEach(u=>I.push({k:`יחידת MAZATROL · ${MN[m]}`,t:u.n,s:(u.n+` `+u.d).toLowerCase(),r:`program`,id:`u-`+m+`-`+u.n,x:{m,pt:`units`}}))));
+  D.gM.forEach(g=>I.push({k:`קוד G · מרכז עיבוד`,t:g[0]+` · `+g[1],s:(g[0]+` `+g[1]).toLowerCase(),r:`program`,id:`g-`+g[0],x:{m:`mc`,pt:`g`}}));
+  D.gT.forEach(g=>I.push({k:`קוד G · מחרטה`,t:g[0]+` · `+g[1],s:(g[0]+` `+g[1]).toLowerCase(),r:`program`,id:`g-`+g[0],x:{m:`lathe`,pt:`g`}}));
+  D.models.forEach(m=>I.push({k:`מודל תלת-ממדי`,t:m.n+` · `+m.sub,s:(m.n+` `+m.sub+` `+m.series+` `+m.about).toLowerCase(),r:`models`,x:{model:m.id}}));
+  D.catalog.forEach(f=>f.series.forEach(s=>I.push({k:f.name,t:s.n,s:(s.n+` `+s.d).toLowerCase(),r:`machines`,id:`s-`+s.n})));
+  D.lineup.forEach(g=>g.items.forEach(s=>I.push({k:`סדרה · `+g.g,t:s[0],s:(s[0]+` `+s[1]).toLowerCase(),r:`machines`,id:`ln-`+g.g})));
+  D.calcs.forEach(c=>I.push({k:`מחשבון`,t:c.t,s:(c.t+` `+c.d).toLowerCase(),r:`calc`,x:{calc:c.id}}));
+  D.functions.forEach(f=>I.push({k:`פונקציית בקר`,t:f.n,s:(f.n+` `+f.d).toLowerCase(),r:`machines`,id:`fn`}));
+  D.maint.forEach(g=>g.items.forEach(i=>I.push({k:`תחזוקה · `+g.t,t:i[1],s:i[1].toLowerCase(),r:`maint`,x:{mi:g.id}})));
+  D.cam.pc.concat(D.cam.mach).forEach(x=>I.push({k:`SolidWorks ו-SolidCAM`,t:x.replace(/\*\*|\[\[|\]\]/g,``).slice(0,70),s:x.toLowerCase(),r:`cam`}));D.cam.pit.forEach(x=>I.push({k:`SolidCAM · טעות נפוצה`,t:x[0],s:(x[0]+` `+x[1]).toLowerCase(),r:`cam`}));
+  return IDX=I}
+ function search(q){q=q.trim().toLowerCase();if(q.length<2&&!/^\d+$/.test(q))return [];const tk=q.split(/\s+/);
+  const res=index().filter(i=>tk.every(t=>i.s.indexOf(t)>=0));
+  if(/^\d+$/.test(q))res.sort((a,b)=>(b.q===q)-(a.q===q));return res.slice(0,40)}
+
+ /* ----- בית ----- */
+ function home(){
+  const tiles=[[`operate`,`01`,`הפעלה שלב אחר שלב`,`תוכנית חדשה, מדידת כלים, אפס חלק, הרצה וגיבוי`],[`models`,`02`,`המכונה בתלת-ממד`,`כניסה לכל תצורה, הזזת צירים והצבת חלק`],[`alarms`,`03`,`אזעקות`,`הקלד מספר וקבל פירוש ומה לעשות`],[`calc`,`04`,`מחשבונים`,`סל"ד, קידמה, הספק, טיב שטח והברגות`],
+   [`trouble`,`05`,`פתרון תקלות`,`לפי מה שרואים ליד המכונה`],[`program`,`06`,`תכנות`,`יחידות MAZATROL וקודי G`],[`maint`,`07`,`תחזוקה`,`רשימות בדיקה למשמרת, לשבוע, לחודש ולחצי שנה`],[`safety`,`08`,`בטיחות והרצה ראשונה`,`מה בודקים לפני שלוחצים CYCLE START`],[`machines`,`09`,`מכונות וסדרות`,`משפחות, דורות קודמים ובקרים`],[`cam`,`10`,`SolidWorks ו-SolidCAM`,`מהמודל ועד שהתוכנית רצה במכונה`]];
+  main.innerHTML=`<section class="sheet"><div class="sheet-t"><h1>מדריך המפעיל</h1><p>כל מה שצריך ליד המכונה, בעברית: נהלי הפעלה, אזעקות, חישובי חיתוך, תחזוקה ומודל תלת-ממדי של המכונה. למחרטות, למרכזי עיבוד ולמכונות רב-תהליכיות עם בקר MAZATROL.</p></div><div class="sheet-b"><div><small>SHEET</small><b>00 / 11</b></div><div><small>UNIT</small><b>${st.m===`lathe`?`LATHE`:`M/C`}</b></div><div><small>CNC</small><b>${st.c===`640`?`F-640`:st.c.toUpperCase()}</b></div></div></section>
+  <div class="stage hero"><div class="vp" id="vp"></div><span class="tag">SCHEMATIC MODEL</span><div class="tools"><button id="enter">כנס למכונה</button></div><span class="hint">רב-תהליכית אופקית, ראש כרסום בציר B</span></div>
+  <div class="field"><label for="q">חיפוש בכל המדריך</label><input type="search" id="q" placeholder="מספר אזעקה, מקש, קוד G או מילה" autocomplete="off" enterkeyhint="search"></div>
+  <div id="res"></div>
+  <div id="rest" class="stack" style="gap:18px">
+   <div class="card pad stack"><h3>המכונה והבקר שלי</h3><p class="muted small">הבחירה מסננת את נהלי ההפעלה, יחידות התכנות ורשימות התחזוקה.</p>${ctxChips(true)}</div>
+   <div class="grid">${tiles.map(t=>`<a class="tile" href="#${t[0]}"><i>${t[1]}</i><b>${t[2]}</b><span>${t[3]}</span></a>`).join(``)}</div>
+   ${window.APK_URL?`<a class="btn" href="${window.APK_URL}" download>הורדת האפליקציה לאנדרואיד (APK)</a>`:``}
+   <div class="box warn"><b>לפני הרצה ראשונה של תוכנית</b><ul class="list">${D.safety.first.slice(0,3).map(x=>`<li>${F(x)}</li>`).join(``)}</ul><p style="margin-top:6px"><a href="#safety">הרשימה המלאה</a></p></div>
+   ${foot()}
+  </div>`;
+  bindCtx(home);mountHero();
+  $(`#enter`).onclick=()=>go(`models`,null,{model:`integrex`});
+  const q=$(`#q`);q.oninput=()=>{const r=search(q.value),box=$(`#res`);$(`#rest`).style.display=q.value.trim()?`none`:``;
+   if(!q.value.trim()){box.innerHTML=``;return}
+   box.innerHTML=r.length?`<div class="card">${r.map((x,i)=>`<button class="al" data-i="${i}" style="width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;grid-template-columns:1fr"><span class="src">${esc(x.k)}</span><span><b>${esc(x.t)}</b></span></button>`).join(``)}</div>`:`<div class="card empty">לא נמצאה התאמה. נסה מילה אחרת, או מספר אזעקה בלבד.</div>`;
+   $$(`[data-i]`,box).forEach(b=>b.onclick=()=>{const x=r[+b.dataset.i];if(x.q)st.aq=x.q;go(x.r,x.id,x.x)})}}
+ function foot(){return `<footer class="ft">כלי עזר עצמאי למפעילים. אינו מסמך רשמי של יצרן המכונה. בכל סתירה, ספר ההפעלה וספר התחזוקה של המכונה שלך קובעים. המודלים התלת-ממדיים סכמטיים ואינם בקנה מידה.</footer>`}
+ function mountHero(){const vp=$(`#vp`);if(!vp)return;if(!M3.ok()){vp.innerHTML=`<div class="fail">התצוגה התלת-ממדית לא נטענה. שאר המדריך פועל כרגיל.</div>`;return}
+  try{M3.mount(vp,`integrex`,{auto:true})}catch(e){vp.innerHTML=`<div class="fail">התצוגה התלת-ממדית אינה נתמכת במכשיר הזה.</div>`}}
+
+ /* ----- הפעלה ----- */
+ function operate(){
+  const list=D.proc.filter(p=>p.m===st.m&&p.c.indexOf(st.c)>=0);
+  main.innerHTML=sheet(`הפעלה שלב אחר שלב`,`כרטיסי עזר מקוצרים לפעולות היומיומיות. בחר מכונה ובקר, ופתח את הפעולה.`,`01`)+ctxChips(true)+
+   D.procCats.map(cat=>{const ps=list.filter(p=>p.cat===cat);if(!ps.length)return ``;
+    return `<div class="stack"><div class="sec-h"><h2>${cat}</h2><span>${ps.length}</span></div>${ps.map((p,i)=>`<details class="acc" data-id="${p.id}"><summary><span class="n">${String(i+1).padStart(2,`0`)}</span><span>${esc(p.t)}</span></summary><div class="body">
+     ${p.pre?`<div class="box note">${F(p.pre)}</div>`:``}
+     ${p.w?`<div class="box crit"><b>זהירות</b><ul class="list">${p.w.map(x=>`<li>${F(x)}</li>`).join(``)}</ul></div>`:``}
+     <ol class="steps">${p.s.map(x=>`<li><span>${F(x)}</span></li>`).join(``)}</ol>
+     ${p.n?`<div class="box ok"><b>טוב לדעת</b><ul class="list">${p.n.map(x=>`<li>${F(x)}</li>`).join(``)}</ul></div>`:``}
+     ${p.c.length<3?`<p class="src">תקף לבקרים: ${p.c.map(c=>CN[c]).join(`, `)}</p>`:``}</div></details>`).join(``)}</div>`}).join(``)+
+   `<div class="box note">${D.procNote}</div>`;
+  bindCtx(operate)}
+
+ /* ----- תלת-ממד ----- */
+ function models(){
+  const m=D.models.find(x=>x.id===st.model)||D.models[0];st.model=m.id;
+  main.innerHTML=sheet(`המכונה בתלת-ממד`,`בחר תצורה, סובב אותה באצבע, היכנס פנימה, הזז את הצירים והקש על רכיב כדי לדעת מה הוא עושה.`,`02`)+
+  `<div class="chips scroll" id="mpick">${D.models.map(x=>`<button class="chip" data-mod="${x.id}" aria-pressed="${x.id===m.id}">${esc(x.n)}</button>`).join(``)}</div>
+  <div><h2>${esc(m.n)}</h2><p class="muted">${esc(m.sub)}</p></div>
+  <div class="stage"><div class="vp" id="vp"></div><span class="tag">SCHEMATIC · NOT TO SCALE</span>
+   <span class="hint">גרור לסיבוב · צבוט לזום · הקש על רכיב</span></div>
+  <div class="chips scroll" id="vtools" aria-label="מבטים ותצוגה"><button class="chip" data-v="in">כנס פנימה</button><button class="chip" data-v="out">מבחוץ</button><button class="chip" data-v="op">עמדת מפעיל</button><button class="chip" data-v="top">מלמעלה</button><button class="chip" id="shl">מעטפת: שקופה</button><button class="chip" id="dor" aria-pressed="false">פתח דלת</button></div>
+  <div id="pinfo"></div>
+  <div class="card"><div class="tabs" role="tablist">${[[`ax`,`צירים`],[`parts`,`רכיבים`],[`fx`,`הצבת חלק`],[`ser`,`סדרות`]].map(t=>`<button role="tab" data-mt="${t[0]}" aria-selected="${st.mt===t[0]}">${t[1]}</button>`).join(``)}</div><div class="pad" id="mtab"></div></div>
+  <div class="box note">מודל סכמטי של תצורת המכונה, שנבנה להדרכה. הוא מראה אילו רכיבים קיימים, איך כל ציר נע ואיפה יושב החלק. הוא אינו שרטוט יצרן, אינו בקנה מידה, ומהלכי הצירים בו באחוזים ולא במילימטרים.</div>`;
+  $$(`[data-mod]`,main).forEach(b=>b.onclick=()=>{st.model=b.dataset.mod;save();models()});
+  $$(`[data-mt]`,main).forEach(b=>b.onclick=()=>{st.mt=b.dataset.mt;save();$$(`[data-mt]`,main).forEach(x=>x.setAttribute(`aria-selected`,x===b));mtab()});
+  const vp=$(`#vp`);let ok=false;
+  if(M3.ok()){try{M3.mount(vp,m.id,{onPick:id=>{pinfo();if(st.mt===`parts`)mtab()}});ok=true}catch(e){}}
+  if(!ok){vp.innerHTML=`<div class="fail">התצוגה התלת-ממדית לא נטענה במכשיר הזה. רשימת הרכיבים וההנחיות להצבת חלק זמינות למטה.</div>`;$(`#vtools`).style.display=`none`}
+  $$(`[data-v]`,main).forEach(b=>b.onclick=()=>M3.view(b.dataset.v));
+  const SH=[`שקופה`,`מלאה`,`מוסתרת`];$(`#shl`).onclick=function(){const n=(M3.shellMode()+1)%3;M3.shell(n);this.textContent=`מעטפת: `+SH[n]};
+  $(`#dor`).onclick=function(){const on=this.getAttribute(`aria-pressed`)!==`true`;this.setAttribute(`aria-pressed`,on);this.textContent=on?`סגור דלת`:`פתח דלת`;M3.door(on)};
+  function pinfo(){const id=M3.selected(),p=ok&&id?M3.parts().find(x=>x.id===id):null;$(`#pinfo`).innerHTML=p?`<div class="card pad stack" style="gap:6px;border-color:var(--accent)"><div class="row"><span class="dot" style="background:${p.col}"></span><h3>${esc(p.name)}</h3></div><p>${esc(p.desc)}</p></div>`:``}
+  function mtab(){const el=$(`#mtab`);
+   if(!ok&&(st.mt===`ax`||st.mt===`parts`||st.mt===`fx`)){st.mt=`ser`}
+   if(st.mt===`ax`){el.innerHTML=`<div class="stack">${M3.axes().map(a=>`<div class="sl"><b style="color:${a.col}">${a.id}</b><input type="range" id="ax-${a.id}" min="${a.min}" max="${a.max}" step="${a.step||1}" value="${a.val}" aria-label="ציר ${a.id}"><output id="axo-${a.id}">${Math.round(a.val)}${a.unit}</output><small>${esc(a.name)}</small></div>`).join(``)}</div><p class="src" style="margin-top:10px">צבע האות תואם לצבע הרכיב שנע במודל. החצים ליד החלק מראים את הכיוון החיובי של כל ציר.</p>`;
+    $$(`input[type=range]`,el).forEach(r=>r.oninput=()=>M3.setAxis(r.id.slice(3),+r.value))}
+   else if(st.mt===`parts`){const sel=M3.selected();el.innerHTML=`<div class="stack" style="gap:6px">${M3.parts().map(p=>`<button class="part" data-p="${p.id}" aria-pressed="${p.id===sel}"><span class="dot" style="background:${p.col}"></span><span>${esc(p.name)}</span></button>`).join(``)}</div>`;
+    $$(`[data-p]`,el).forEach(b=>b.onclick=()=>{M3.select(b.dataset.p);pinfo();mtab();$(`#pinfo`).scrollIntoView({block:`nearest`})})}
+   else if(st.mt===`fx`){const fid=M3.fixtureId(),f=M3.fixtures().find(x=>x.id===fid);el.innerHTML=`<div class="stack"><div class="chips">${M3.fixtures().map(x=>`<button class="chip" data-f="${x.id}" aria-pressed="${x.id===fid}">${esc(x.name)}</button>`).join(``)}</div><ol class="steps">${f.note.map(n=>`<li><span>${F(n)}</span></li>`).join(``)}</ol></div>`;
+    $$(`[data-f]`,el).forEach(b=>b.onclick=()=>{M3.setFixture(b.dataset.f);mtab()})}
+   else{el.innerHTML=`<div class="stack"><p>${esc(m.about)}</p><div><h3>סדרות שבנויות בתצורה הזו</h3><p class="ltr" style="text-align:left;display:block;margin-top:4px">${esc(m.series)}</p></div><p class="src">הרשימה כוללת דורות קודמים ואינה ממצה. בתוך כל סדרה יש הבדלים בין דגמים: מספר הצירים, גודל המכונה והאביזרים.</p><a class="btn ghost sm" href="#machines">לכל המשפחות והסדרות</a></div>`}}
+  mtab();pinfo()}
+
+ /* ----- אזעקות ----- */
+ function alRow(a,plc){return `<div class="al sev ${a.sev||`warn`}" data-id="${plc?`plc-`:`al-`}${a.n}"><span class="no">${a.n}</span><span class="nm">${esc(a.nm)}</span>${a.he?`<p>${esc(a.he)}</p>`:``}<p><strong>מה עושים:</strong> ${esc(a.act)}</p>${plc?`<p class="src">אזעקת PLC. המספר והשם שונים מדגם לדגם.</p>`:`<span><span class="pill ${a.sev}">${SEV[a.sev]}</span></span>`}</div>`}
+ function alarms(){
+  main.innerHTML=sheet(`אזעקות`,`הקלד את מספר האזעקה שעל המסך. המספר מגלה מאיזו משפחה היא, ולנפוצות יש גם פירוש ופעולה.`,`03`)+
+  `<div class="field"><label for="aq">מספר אזעקה או מילה</label><input type="search" id="aq" inputmode="search" placeholder="למשל 148 או BARRIER" autocomplete="off" value="${esc(st.aq||``)}"></div><div id="ares" class="stack" style="gap:14px"></div>
+  <div class="card pad stack"><h3>לפני שמתקשרים לטכנאי</h3><ol class="steps">${D.service.prep.map(x=>`<li><span>${esc(x)}</span></li>`).join(``)}</ol></div>
+  <div class="box note">הרשימה מקוצרת ומבוססת על רשימות האזעקות של בקרי MAZATROL מדור Matrix. בבקרים ישנים יותר (M-32, M-Plus, T-Plus) המספור שונה. הרשימה המלאה נמצאת בספר ALARM LIST של המכונה.</div>`;
+  const inp=$(`#aq`);function run(){const q=inp.value.trim(),box=$(`#ares`);st.aq=q;
+   const rangeCard=r=>`<div class="card pad stack sev ${r.sev}" style="gap:4px"><div class="row"><b class="mono ltr">${r.a}–${r.b}${r.a2?` · ${r.a2}–${r.b2}`:``}</b><span class="pill ${r.sev===`crit`?`crit`:r.sev===`warn`?`warn`:`info`}">${esc(r.n)}</span></div><p class="small">${esc(r.d)}</p></div>`;
+   if(!q){box.innerHTML=`<div class="sec-h"><h2>משפחות האזעקות</h2><span>BY NUMBER</span></div>`+D.alarmRanges.map(rangeCard).join(``)+
+     D.alarmRanges.filter(r=>D.alarms.some(a=>a.n>=r.a&&a.n<=r.b)).map((r,i)=>{const as=D.alarms.filter(a=>a.n>=r.a&&a.n<=r.b);return `<details class="acc"><summary><span class="n">${r.a}+</span><span>${esc(r.n)}</span><span class="pill plain">${as.length}</span></summary><div class="card" style="border:0;box-shadow:none">${as.map(a=>alRow(a)).join(``)}</div></details>`}).join(``)+
+     `<details class="acc"><summary><span class="n">200+</span><span>דוגמאות לאזעקות PLC</span><span class="pill plain">${D.plc.length}</span></summary><div class="card" style="border:0;box-shadow:none">${D.plc.map(a=>alRow(a,1)).join(``)}</div></details>`;return}
+   let out=``;
+   if(/^\d+$/.test(q)){const n=+q,r=D.alarmRanges.find(x=>(n>=x.a&&n<=x.b)||(x.a2&&n>=x.a2&&n<=x.b2));
+    out+=r?rangeCard(r):`<div class="card empty">המספר ${n} אינו בטווחי האזעקות המוכרים של הבקר.</div>`;
+    const ex=D.alarms.filter(a=>a.n===n),px=D.plc.filter(a=>a.n===n);
+    if(ex.length)out+=`<div class="card">${ex.map(a=>alRow(a)).join(``)}</div>`;
+    if(px.length)out+=`<div class="card">${px.map(a=>alRow(a,1)).join(``)}</div>`;
+    if(r&&!ex.length&&!px.length)out+=`<div class="box note">אזעקה ${n} אינה ברשימה המקוצרת. הפירוש המדויק שלה נמצא בספר ALARM LIST של המכונה. ${r.sev===`crit`?`אזעקות מהמשפחה הזו דורשות בדרך כלל טכנאי: רשום את הטקסט המלא ואת המספרים שבסוגריים.`:``}</div>`}
+   else{const t=q.toLowerCase(),as=D.alarms.filter(a=>(a.nm+` `+a.he+` `+a.act).toLowerCase().indexOf(t)>=0),ps=D.plc.filter(a=>(a.nm+` `+a.act).toLowerCase().indexOf(t)>=0);
+    out=(as.length||ps.length)?`<div class="card">${as.map(a=>alRow(a)).join(``)}${ps.map(a=>alRow(a,1)).join(``)}</div>`:`<div class="card empty">לא נמצאה אזעקה שמתאימה ל"${esc(q)}".</div>`}
+   box.innerHTML=out}
+  inp.oninput=run;run()}
+
+ /* ----- מחשבונים ----- */
+ function calc(){
+  const c=D.calcs.find(x=>x.id===st.calc)||D.calcs[0];st.calc=c.id;
+  main.innerHTML=sheet(`מחשבונים`,`חישובי חיתוך לעבודה היומיומית. הערכים מתעדכנים תוך כדי הקלדה.`,`04`)+
+  `<div class="chips">${D.calcs.map(x=>`<button class="chip" data-calc="${x.id}" aria-pressed="${x.id===c.id}">${esc(x.t)}</button>`).join(``)}</div>
+  <div class="card pad stack"><div><h2>${esc(c.t)}</h2><p class="muted small">${esc(c.d)}</p></div>
+   <div class="fields">${c.f.map(f=>`<div class="field"><label for="f-${f.id}">${esc(f.l)}${f.u?` <span class="muted">(${esc(f.u)})</span>`:``}</label><input type="number" inputmode="decimal" id="f-${f.id}" value="${f.v}" step="${f.step||`any`}" min="0">${f.mat?`<select id="matsel" aria-label="בחירת חומר"><option value="">חומר: בחירה ידנית</option>${D.mats.map(m=>`<option value="${m.kc}">${esc(m.n)}</option>`).join(``)}</select>`:``}${f.thr?`<select id="thrsel" aria-label="הברגה תקנית"><option value="">הברגה גסה תקנית</option>${D.threads.map(t=>`<option value="${t[0]}|${t[1]}">M${t[0]} × ${t[1]}</option>`).join(``)}</select>`:``}</div>`).join(``)}</div>
+   <div class="out" id="cout"></div><div id="cmsg" class="stack" style="gap:8px"></div>
+   <div class="stack" style="gap:6px">${c.fm.map(x=>`<div class="formula">${esc(x)}</div>`).join(``)}</div></div>
+  <div class="stack"><div class="sec-h"><h2>נקודות פתיחה לפי חומר</h2><span>CARBIDE</span></div>
+   <div class="tw"><table><thead><tr><th>חומר</th><th>Vc חריטה</th><th>Vc כרסום</th><th>kc</th></tr></thead><tbody>${D.mats.map(m=>`<tr><td>${esc(m.n)}</td><td class="num">${m.vt}</td><td class="num">${m.vm}</td><td class="num">${m.kc}</td></tr>`).join(``)}</tbody></table></div>
+   <p class="src">Vc במטר לדקה, kc בניוטון למ"מ רבוע. ${D.matsNote}</p></div>`;
+  $$(`[data-calc]`,main).forEach(b=>b.onclick=()=>{st.calc=b.dataset.calc;save();calc()});
+  function run(){const i={};let bad=false;c.f.forEach(f=>{const v=parseFloat($(`#f-`+f.id).value);i[f.id]=v;if(!(v>0))bad=true});
+   if(bad){$(`#cout`).innerHTML=``;$(`#cmsg`).innerHTML=`<div class="box warn">מלא את כל השדות בערכים גדולים מאפס.</div>`;return}
+   const r=c.run(i);$(`#cout`).innerHTML=r.o.map(o=>`<div><small>${esc(o[0])}</small><b>${o[1]}</b><em>${esc(o[2])}</em></div>`).join(``);
+   $(`#cmsg`).innerHTML=(r.w?`<div class="box warn">${esc(r.w)}</div>`:``)+(r.n?`<div class="box note">${esc(r.n)}</div>`:``)}
+  $$(`input[type=number]`,main).forEach(e=>e.oninput=run);
+  const ms=$(`#matsel`);if(ms)ms.onchange=()=>{if(ms.value){$(`#f-kc`).value=ms.value;run()}};
+  const ts=$(`#thrsel`);if(ts)ts.onchange=()=>{if(ts.value){const p=ts.value.split(`|`);$(`#f-D`).value=p[0];$(`#f-P`).value=p[1];run()}};
+  run()}
+
+ /* ----- תכנות ----- */
+ function program(){
+  main.innerHTML=sheet(`תכנות`,`מפת היחידות של MAZATROL וטבלת קודי G לתוכניות EIA/ISO.`,`05`)+ctxChips(false)+
+  `<div class="card"><div class="tabs" role="tablist">${[[`units`,`יחידות MAZATROL`],[`g`,`קודי G`],[`mm`,`קודי M`]].map(t=>`<button role="tab" data-pt="${t[0]}" aria-selected="${st.pt===t[0]}">${t[1]}</button>`).join(``)}</div><div class="pad stack" id="ptab"></div></div>`;
+  bindCtx(program);$$(`[data-pt]`,main).forEach(b=>b.onclick=()=>{st.pt=b.dataset.pt;save();program()});
+  const el=$(`#ptab`);
+  if(st.pt===`units`){el.innerHTML=`<div class="box note">ב-MAZATROL לא כותבים תנועות. מתארים מה רוצים לעבד, יחידה אחרי יחידה, והבקר מציע כלים ותנאי חיתוך ובונה את המסלול. תוכנית בנויה תמיד כך: יחידה משותפת, יחידות עיבוד, יחידת END.</div>`+
+   D.units[st.m].map(g=>`<div class="stack" style="gap:8px"><div class="sec-h"><h3>${esc(g.g)}</h3><span>${g.items.length}</span></div>${g.items.map(u=>`<div data-id="u-${st.m}-${esc(u.n)}" class="stack" style="gap:4px;padding:6px 0;border-bottom:1px solid var(--line)"><div><kbd class="k">${esc(u.n)}</kbd></div><p>${esc(u.d)}</p>${u.f?`<div class="tw"><table><tbody>${u.f.map(x=>`<tr><td class="num" style="text-align:left">${esc(x[0])}</td><td>${esc(x[1])}</td></tr>`).join(``)}</tbody></table></div>`:``}</div>`).join(``)}${g.note?`<p class="src">${esc(g.note)}</p>`:``}</div>`).join(``)+`<p class="src">${D.units.note}</p>`}
+  else if(st.pt===`g`){const rows=st.m===`mc`?D.gM:D.gT;el.innerHTML=`<div class="field"><label for="gq">סינון</label><input type="search" id="gq" placeholder="G83 או הברגה" autocomplete="off"></div><div class="tw"><table><thead><tr><th>קוד</th><th>פעולה</th></tr></thead><tbody id="gb"></tbody></table></div><p class="src">${D.gNote}</p>`;
+   const draw=()=>{const t=$(`#gq`).value.trim().toLowerCase();$(`#gb`).innerHTML=rows.filter(r=>!t||(r[0]+` `+r[1]).toLowerCase().indexOf(t)>=0).map(r=>`<tr data-id="g-${esc(r[0])}"><td class="num" style="text-align:left"><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join(``)||`<tr><td colspan="2" class="empty">אין קוד מתאים.</td></tr>`};$(`#gq`).oninput=draw;draw()}
+  else{el.innerHTML=`<div class="tw"><table><thead><tr><th>קוד</th><th>פעולה</th></tr></thead><tbody>${D.mCodes.map(r=>`<tr><td class="num" style="text-align:left"><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join(``)}</tbody></table></div><p class="src">אלה הקודים המשותפים לכל המכונות. שאר קודי ה-M (תפסנית, קונוס, ספינדל משני, מחליף פלטות, קירור בלחץ) שונים ממכונה למכונה ומופיעים ב-M-CODE LIST של המכונה.</p>`}}
+
+ /* ----- תחזוקה ----- */
+ function maint(){
+  const g=D.maint.find(x=>x.id===st.mi)||D.maint[0];st.mi=g.id;const items=g.items.map((it,i)=>({k:g.id+`-`+i,m:it[0],t:it[1]})).filter(x=>x.m===`all`||x.m===st.m);
+  main.innerHTML=sheet(`תחזוקה`,`רשימות בדיקה לפי מרווח. סמן מה שבוצע.`,`06`)+ctxChips(false)+
+  `<div class="chips">${D.maint.map(x=>`<button class="chip" data-mi="${x.id}" aria-pressed="${x.id===g.id}">${esc(x.t)}</button>`).join(``)}</div>
+  <div class="card"><div class="pad stack" style="gap:8px"><div class="row" style="justify-content:space-between"><div><h2>${esc(g.t)}</h2><p class="muted small">${esc(g.sub)}</p></div><button class="btn ghost sm" id="rst">אפס סימונים</button></div><div class="bar"><i id="pb"></i></div><p class="src" id="pc"></p></div>
+   ${items.map(x=>`<label class="chk"><input type="checkbox" id="c-${x.k}" ${st.chk[x.k]?`checked`:``}><span>${esc(x.t)}</span></label>`).join(``)}</div>
+  <p class="src">הסימונים נשמרים במכשיר הזה בלבד ואינם מחליפים את יומן התחזוקה של המפעל.</p>
+  <div class="card pad stack"><h3>${D.warmup.t}</h3>${D.warmup.p.map(x=>`<p>${esc(x)}</p>`).join(``)}</div>
+  <div class="box crit"><b>לפני כל עבודת תחזוקה</b><ul class="list">${D.safety.maint.map(x=>`<li>${F(x)}</li>`).join(``)}</ul></div>
+  <div class="box note">${D.maintNote}</div>`;
+  bindCtx(maint);$$(`[data-mi]`,main).forEach(b=>b.onclick=()=>{st.mi=b.dataset.mi;save();maint()});
+  const prog=()=>{const n=items.filter(x=>st.chk[x.k]).length;$(`#pb`).style.width=(items.length?n/items.length*100:0)+`%`;$(`#pc`).textContent=`${n} מתוך ${items.length} בוצעו`};
+  items.forEach(x=>{$(`#c-`+x.k).onchange=e=>{if(e.target.checked)st.chk[x.k]=1;else delete st.chk[x.k];save();prog()}});
+  $(`#rst`).onclick=()=>{items.forEach(x=>delete st.chk[x.k]);save();maint()};prog()}
+
+ /* ----- תקלות ----- */
+ function trouble(){
+  main.innerHTML=sheet(`פתרון תקלות`,`מתחילים ממה שרואים ליד המכונה. לכל תסמין: הסיבות הנפוצות ומה לנסות, לפי הסדר.`,`07`)+
+  `<div class="field"><label for="tq">סינון</label><input type="search" id="tq" placeholder="רעידות, שבבים, מידה, מברז" autocomplete="off"></div><div id="tl" class="stack"></div>`;
+  const draw=()=>{const t=$(`#tq`).value.trim().toLowerCase();const ls=D.trouble.filter(x=>!t||(x.t+` `+x.tags+` `+x.c.join(` `)).toLowerCase().indexOf(t)>=0);
+   $(`#tl`).innerHTML=ls.map((x,i)=>`<details class="acc" data-id="${x.id}"><summary><span class="n">${String(i+1).padStart(2,`0`)}</span><span>${esc(x.t)}</span></summary><div class="body"><div><h3>סיבות נפוצות</h3><ul class="list">${x.c.map(c=>`<li>${F(c)}</li>`).join(``)}</ul></div><div><h3>מה לנסות</h3><ol class="steps">${x.f.map(f=>`<li><span>${F(f)}</span></li>`).join(``)}</ol></div></div></details>`).join(``)||`<div class="card empty">לא נמצא תסמין מתאים.</div>`};
+  $(`#tq`).oninput=draw;draw()}
+
+ /* ----- מכונות ----- */
+ function machines(){
+  const mb=id=>id?`<button class="btn ghost sm" data-go="${id}">תלת-ממד</button>`:``;
+  main.innerHTML=sheet(`מכונות וסדרות`,`משפחות המכונות, מבחר הסדרות הנוכחי, הדורות הקודמים והבקרים.`,`09`)+
+  D.catalog.map(f=>`<div class="stack"><div class="sec-h"><h2>${esc(f.name)}</h2><span>${esc(f.en)}</span></div><p class="muted">${esc(f.intro)}</p><div class="card">${f.series.map(s=>`<div class="al" data-id="s-${esc(s.n)}" style="grid-template-columns:1fr auto;align-items:center"><div class="stack" style="gap:2px"><b class="ltr" style="text-align:right">${esc(s.n)}</b><p class="small">${esc(s.d)}</p></div>${mb(s.m3)}</div>`).join(``)}</div></div>`).join(``)+
+  `<div class="stack"><div class="sec-h"><h2>מבחר הסדרות הנוכחי</h2><span>CURRENT LINE-UP</span></div>${D.lineup.map(g=>`<details class="acc" data-id="ln-${esc(g.g)}"><summary><span>${esc(g.g)}</span><span class="pill plain">${g.items.length}</span></summary><div class="body"><div class="tw"><table><tbody>${g.items.map(s=>`<tr><td class="num" style="text-align:left;white-space:normal"><b>${esc(s[0])}</b></td><td>${esc(s[1])}</td><td>${(s[2]||g.m3)?`<button class="btn ghost sm" data-go="${s[2]||g.m3}">3D</button>`:``}</td></tr>`).join(``)}</tbody></table></div>${g.note?`<p class="src">${esc(g.note)}</p>`:``}</div></details>`).join(``)}</div>
+  <div class="stack"><div class="sec-h"><h2>דורות קודמים לפי תצורה</h2><span>LEGACY</span></div><div class="card">${D.models.map(m=>`<div class="al" style="grid-template-columns:1fr auto;align-items:center"><div class="stack" style="gap:2px"><b>${esc(m.n)}</b><p class="small ltr" style="text-align:left;display:block">${esc(m.series)}</p></div>${mb(m.id)}</div>`).join(``)}</div></div>
+  <div class="stack"><div class="sec-h"><h2>ציר זמן</h2><span>1928 – 2025</span></div><div class="tw"><table><tbody>${D.timeline.map(t=>`<tr><td class="num"><b>${t[0]}</b></td><td>${esc(t[1])}</td></tr>`).join(``)}</tbody></table></div></div>
+  <div class="stack"><div class="sec-h"><h2>דורות הבקר</h2><span>MAZATROL</span></div>${D.controls.map(c=>`<div class="card pad stack" style="gap:6px"><div class="row" style="justify-content:space-between"><h3 class="ltr">${esc(c.n)}</h3><span class="pill plain">${esc(c.era)}</span></div><p class="muted small ltr" style="text-align:right;display:block">${esc(c.sub)}</p><ul class="list">${c.d.map(x=>`<li>${esc(x)}</li>`).join(``)}</ul></div>`).join(``)}
+   <p class="src">דורות מוקדמים יותר: MAZATROL T1 (1981), הבקר השיחתי הראשון למחרטות, ואחריו T-2 ו-M-2, T-32 ו-M-32, T-Plus ו-M-Plus.</p></div>
+  <div class="stack" data-id="fn"><div class="sec-h"><h2>פונקציות חכמות בבקר</h2><span>${D.functions.length}</span></div><div class="card">${D.functions.map(f=>`<div class="al" style="grid-template-columns:1fr"><b class="ltr" style="text-align:right">${esc(f.n)}</b><p class="small">${esc(f.d)}</p></div>`).join(``)}</div></div>`;
+  $$(`[data-go]`,main).forEach(b=>b.onclick=()=>go(`models`,null,{model:b.dataset.go}))}
+
+ /* ----- בטיחות ----- */
+ function safety(){
+  const blk=(t,arr,cls)=>`<div class="stack"><div class="sec-h"><h2>${t}</h2><span>${arr.length}</span></div><div class="card">${arr.map(x=>`<label class="chk"><input type="checkbox"><span>${F(x)}</span></label>`).join(``)}</div></div>`;
+  main.innerHTML=sheet(`בטיחות והרצה ראשונה`,`רוב ההתנגשויות קורות בהרצה ראשונה ובסטאפ. הרשימות האלה הן מה שבודקים לפני שהיד הולכת ל-CYCLE START.`,`08`)+
+   blk(`לפני הרצה ראשונה של תוכנית`,D.safety.first)+blk(`כללים שתקפים תמיד`,D.safety.always)+blk(`בתחזוקה`,D.safety.maint)+
+   `<div class="box crit"><b>אם משהו לא ברור, לא מריצים</b>עצירה ושאלה עולות דקות. התנגשות עולה ספינדל, שבועות השבתה, ולפעמים פציעה.</div>`}
+
+ /* ----- CAM ----- */
+ function cam(){const C=D.cam,ol=a=>`<ol class="steps">${a.map(x=>`<li><span>${F(x)}</span></li>`).join(``)}</ol>`;
+  main.innerHTML=sheet(`SolidWorks ו-SolidCAM`,`מהמודל התלת-ממדי ועד שהתוכנית רצה במכונה, ומה חייב להתאים בין המחשב לרצפת הייצור.`,`10`)+
+  `<div class="box note">${esc(C.intro)}</div>
+  <div class="stack"><div class="sec-h"><h2>מתי MAZATROL ומתי CAM</h2><span>3</span></div><div class="card pad"><ul class="list">${C.when.map(x=>`<li>${F(x)}</li>`).join(``)}</ul></div></div>
+  <div class="stack"><div class="sec-h"><h2>במחשב: מהמודל לקוד G</h2><span>${C.pc.length}</span></div><div class="card pad">${ol(C.pc)}</div></div>
+  <div class="stack"><div class="sec-h"><h2>במכונה: מהקובץ לחלק</h2><span>${C.mach.length}</span></div><div class="card pad">${ol(C.mach)}</div></div>
+  <div class="stack"><div class="sec-h"><h2>איפה זה נופל</h2><span>${C.pit.length}</span></div>${C.pit.map((x,i)=>`<details class="acc"${i?``:` open`}><summary><span class="n">${String(i+1).padStart(2,`0`)}</span><span>${esc(x[0])}</span></summary><div class="body"><p>${esc(x[1])}</p></div></details>`).join(``)}</div>
+  <div class="box note">${esc(C.note)}</div>`}
+
+ /* ----- עוד ----- */
+ function more(){
+  const t=[[`calc`,`04`,`מחשבונים`,`סל"ד, קידמה, הספק, טיב שטח, הברגות`],[`trouble`,`05`,`פתרון תקלות`,`לפי תסמין`],[`program`,`06`,`תכנות`,`יחידות MAZATROL וקודי G`],[`maint`,`07`,`תחזוקה`,`רשימות בדיקה`],[`safety`,`08`,`בטיחות והרצה ראשונה`,`לפני CYCLE START`],[`machines`,`09`,`מכונות וסדרות`,`משפחות, דורות ובקרים`],[`cam`,`10`,`SolidWorks ו-SolidCAM`,`מהמודל למכונה`]];
+  main.innerHTML=sheet(`כל המדריך`,`שאר הפרקים.`,`11`)+`<div class="grid">${t.map(x=>`<a class="tile" href="#${x[0]}"><i>${x[1]}</i><b>${x[2]}</b><span>${x[3]}</span></a>`).join(``)}</div>`+(window.APK_URL?`<a class="btn" href="${window.APK_URL}" download>הורדת האפליקציה לאנדרואיד (APK)</a>`:``)+foot()}
+
+ const PAGES={home,operate,models,alarms,calc,program,maint,trouble,machines,safety,cam,more};
+ function route(){let r=(location.hash||`#home`).slice(1);if(!PAGES[r])r=`home`;
+  M3.unmount();window.scrollTo(0,0);
+  $$(`#bot a, #tnav a`).forEach(a=>{const on=a.getAttribute(`href`)===`#`+r||(a.dataset.grp&&a.dataset.grp.split(` `).indexOf(r)>=0);if(on)a.setAttribute(`aria-current`,`page`);else a.removeAttribute(`aria-current`)});
+  topCtx();PAGES[r]();save();afterRender()}
+ $(`#tnav`).innerHTML=ROUTES.slice(0,11).map(r=>`<a href="#${r[0]}">${r[1]}</a>`).join(``);
+ $(`#bot`).innerHTML=[[`home`,`בית`,``],[`operate`,`הפעלה`,``],[`models`,`תלת-ממד`,``],[`alarms`,`אזעקות`,``],[`more`,`עוד`,`calc program maint trouble machines safety cam`]].map(r=>`<a href="#${r[0]}" data-grp="${r[2]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[r[0]]}</svg>${r[1]}</a>`).join(``);
+ window.addEventListener(`hashchange`,route);route();
+})();
+
+</script>
+</body>
+</html>
