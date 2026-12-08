@@ -54,7 +54,7 @@ Live site: https://yosi26.github.io/cnc-operator-guide/
 
 A machine in `D.models` can have a real-look exterior around its moving schematic parts. Today only `integrex` has one.
 
-- `glb`: path of the shell file.
+- `looks`: one or more real-look versions, each `{id, label, glb, real}` (a button each). `glb` is the path of the model file.
 - `real.k` and `real.o`: scale and offset that place the shell in schematic coordinates (`schematic = glb * k + o`).
 - `real.floor`: height of the shell's floor, where the ground grid moves to.
 - `real.hide`: schematic parts hidden in this mode because the shell has its own (for example the control panel).
