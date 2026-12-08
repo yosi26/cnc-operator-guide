@@ -4,7 +4,7 @@ const M3 = (function(){
  const HEX={X:`#d8483e`,Y:`#2a9a5d`,Z:`#2a77cb`,R:`#e0951a`,R2:`#8656d6`,N:`#7b8791`};
  const A=40*Math.PI/180,SA=Math.sin(A),CA=Math.cos(A),TIP=.63,TIPM=.76;
  const SY=2.0+.75*CA-1.05*SA,SZ=-.7+.75*SA+1.05*CA; /* ציר הספינדל במחרטה */
- let T,renderer,scene,camera,controls,host,root,cur=null,raf=0,dirty=true,ro=null,auto=false,anim=null,reg=[],shell=[],glass=[],shellMode=0,selId=null,onPick=null,down=null;
+ let T,renderer,scene,camera,controls,host,root,cur=null,raf=0,dirty=true,ro=null,auto=false,anim=null,reg=[],shell=[],glass=[],shellMode=0,selId=null,onPick=null,down=null,hyb=null,hid=null,realG=null,realTok=0,gridH=null,baseViews=null;
 
  const mat=(c,op)=>{const m=new T.MeshLambertMaterial({color:c});if(op!=null){m.transparent=true;m.opacity=op;m.depthWrite=false}return m};
  const box=(w,h,d,c,op)=>new T.Mesh(new T.BoxGeometry(w,h,d),mat(c,op));
@@ -291,7 +291,12 @@ const M3 = (function(){
 
  /* ----- מנוע ----- */
  function cssCol(v,fb){const s=getComputedStyle(document.documentElement).getPropertyValue(v).trim();return s||fb}
- function applyShell(){shell.forEach(o=>{o.visible=shellMode!==2;o.material.opacity=shellMode===1?.93:.13;o.material.depthWrite=shellMode===1});glass.forEach(o=>{o.visible=shellMode!==2;o.material.opacity=shellMode===1?.28:.16});dirty=true}
+ /* מצב משולב: מעטפת אמיתית מקובץ glb, והחלקים הנעים מהמודל הסכמטי בפנים */
+ function applyShell(){
+  if(hyb){shell.forEach(o=>o.visible=false);glass.forEach(o=>o.visible=false);
+   if(realG){realG.visible=shellMode!==2;const tr=shellMode===0;realG.traverse(o=>{if(o.material){const m=o.material;m.transparent=tr;m.opacity=tr?.22:1;m.depthWrite=!tr;m.needsUpdate=true}})}
+   dirty=true;return}
+  shell.forEach(o=>{o.visible=shellMode!==2;o.material.opacity=shellMode===1?.93:.13;o.material.depthWrite=shellMode===1});glass.forEach(o=>{o.visible=shellMode!==2;o.material.opacity=shellMode===1?.28:.16});dirty=true}
  function hl(){reg.forEach(r=>r.obj.traverse(o=>{if(o.material&&o.material.emissive&&!o.userData.shell){let p=o,id=null;while(p&&!id){id=p.userData.part;p=p.parent}o.material.emissive.setHex(id===selId&&selId?0x3a3206:0)}}));dirty=true}
  function frame(){raf=0;let again=false;
   if(anim){const k=Math.min(1,(performance.now()-anim.t0)/anim.ms),e=k*k*(3-2*k);camera.position.lerpVectors(anim.p0,anim.p1,e);controls.target.lerpVectors(anim.q0,anim.q1,e);if(k>=1)anim=null;else again=true;dirty=true}
@@ -301,8 +306,20 @@ const M3 = (function(){
  function kick(){if(!raf)raf=requestAnimationFrame(frame)}
  function size(){if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;kick()}
  function pickAt(ev){const r=renderer.domElement.getBoundingClientRect(),m=new T.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1),rc=new T.Raycaster();rc.setFromCamera(m,camera);
-  const hits=rc.intersectObjects(root.children,true);for(const h of hits){let o=h.object,sk=false,id=null;if(!o.visible)continue;let p=o;while(p){if(p.userData.shell&&!p.userData.part)sk=true;if(!id&&p.userData.part)id=p.userData.part;if(p.visible===false)sk=true;p=p.parent}
+  const hits=rc.intersectObjects(root.children,true);for(const h of hits){let o=h.object,sk=false,id=null;if(!o.visible)continue;
+   if(o.userData.real){if(shellMode===1)return null;continue}let p=o;while(p){if(p.userData.shell&&!p.userData.part)sk=true;if(!id&&p.userData.part)id=p.userData.part;if(p.visible===false)sk=true;p=p.parent}
    if(sk&&id!==`door`)continue;if(id===`door`&&shellMode!==1)continue;if(id)return id}return null}
+ function hybrid(on,opt){
+  if(!on){hyb=null;hid=null;cur.views=baseViews;if(cur.door&&cur.door.g)cur.door.g.visible=true;reg.forEach(r=>r.obj.visible=true);if(gridH)gridH.position.y=0;shellMode=0;applyShell();return}
+  hid=new Set(hyb.hide.concat([`door`]));reg.forEach(r=>{if(hid.has(r.id)&&r.id!==`door`)r.obj.visible=false});
+  if(cur.door&&cur.door.g)cur.door.g.visible=false;cur.views=hyb.views;
+  const v=cur.views.out;camera.position.set(...v[0]);controls.target.set(...v[1]);
+  const my=++realTok,st=opt.onState||(()=>{}),L=new T.GLTFLoader();if(window.MeshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);st(`loading`,null);
+  L.load(opt.glb,g=>{if(my!==realTok||!root)return;realG=g.scene;realG.scale.setScalar(hyb.k);realG.position.set(...hyb.o);
+    realG.traverse(o=>{o.userData.shell=1;o.userData.real=1;if(o.material){if(o.material.map)o.material.map.encoding=T.LinearEncoding;o.material.side=T.DoubleSide}});
+    root.add(realG);if(gridH)gridH.position.y=hyb.floor;applyShell();kick();st(`ready`)},
+   e=>{if(my===realTok&&e&&e.total)st(`loading`,e.loaded/e.total)},
+   ()=>{if(my!==realTok||!root)return;hybrid(false);const w=cur.views.out;camera.position.set(...w[0]);controls.target.set(...w[1]);kick();st(`error`)})}
  const api={
   ok:()=>!!(window.THREE&&window.THREE.OrbitControls),
   mount(el,id,opt){api.unmount();opt=opt||{};T=window.THREE;host=el;onPick=opt.onPick||null;auto=!!opt.auto&&!matchMedia(`(prefers-reduced-motion: reduce)`).matches;
@@ -310,22 +327,23 @@ const M3 = (function(){
    scene=new T.Scene();camera=new T.PerspectiveCamera(34,1,.1,100);
    scene.add(new T.HemisphereLight(0xffffff,0x56626e,.95));const dl=new T.DirectionalLight(0xffffff,.55);dl.position.set(4,9,6);scene.add(dl);const d2=new T.DirectionalLight(0xffffff,.22);d2.position.set(-6,4,-3);scene.add(d2);
    const gc=new T.Color(cssCol(`--line`,`#cfd8e0`));const gr=new T.GridHelper(14,28,gc,gc);gr.material.transparent=true;gr.material.opacity=.7;scene.add(gr);
-   root=new T.Group();scene.add(root);reg=[];shell=[];glass=[];selId=null;shellMode=opt.shell==null?0:opt.shell;
+   gridH=gr;root=new T.Group();scene.add(root);reg=[];shell=[];glass=[];selId=null;hyb=opt.real&&opt.glb&&T.GLTFLoader?opt.real:null;hid=null;shellMode=opt.shell!=null?opt.shell:(hyb?1:0);
    controls=new T.OrbitControls(camera,renderer.domElement);controls.enablePan=!opt.auto;controls.enableZoom=!opt.auto;controls.minDistance=2;controls.maxDistance=22;controls.maxPolarAngle=Math.PI*.52;
    controls.addEventListener(`change`,()=>{dirty=true;kick()});controls.addEventListener(`start`,()=>{if(auto){auto=false}});
-   cur=BUILD[id]();cur.id=id;cur.ax.forEach(a=>a.set(a.val));cur.fx[0].apply();cur.fxId=cur.fx[0].id;applyShell();
+   cur=BUILD[id]();cur.id=id;cur.ax.forEach(a=>a.set(a.val));cur.fx[0].apply();cur.fxId=cur.fx[0].id;baseViews=cur.views;
+   if(hyb)hybrid(true,opt);applyShell();
    const v=cur.views.out;camera.position.set(...v[0]);controls.target.set(...v[1]);
    const cv=renderer.domElement;cv.addEventListener(`pointerdown`,e=>{down=[e.clientX,e.clientY]});
    cv.addEventListener(`pointerup`,e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d<7){const id=pickAt(e);if(id){api.select(id);if(onPick)onPick(id)}}});
    if(window.ResizeObserver){ro=new ResizeObserver(size);ro.observe(el)}size();kick();return api},
-  unmount(){if(raf)cancelAnimationFrame(raf);raf=0;if(ro){ro.disconnect();ro=null}if(controls){controls.dispose();controls=null}
+  unmount(){realTok++;if(realG){realG.traverse(o=>{if(o.material)for(const k in o.material){const v=o.material[k];if(v&&v.isTexture)v.dispose()}});realG=null}hyb=null;hid=null;if(raf)cancelAnimationFrame(raf);raf=0;if(ro){ro.disconnect();ro=null}if(controls){controls.dispose();controls=null}
    if(root){clear(root);root=null}if(renderer){renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();if(renderer.domElement.parentNode)renderer.domElement.parentNode.removeChild(renderer.domElement);renderer=null}host=null;cur=null;anim=null},
-  axes:()=>cur?cur.ax:[], parts:()=>reg, fixtures:()=>cur?cur.fx:[], fixtureId:()=>cur?cur.fxId:null,
+  axes:()=>cur?cur.ax:[], parts:()=>hid?reg.filter(r=>!hid.has(r.id)):reg, real:()=>!!hyb, fixtures:()=>cur?cur.fx:[], fixtureId:()=>cur?cur.fxId:null,
   setAxis(id,v){if(!cur)return;const a=cur.ax.find(x=>x.id===id);if(!a)return;a.val=Math.max(a.min,Math.min(a.max,v));a.set(a.val);dirty=true;kick();const el=document.getElementById(`ax-`+id);if(el){el.value=a.val;const o=document.getElementById(`axo-`+id);if(o)o.textContent=Math.round(a.val)+a.unit}},
   setFixture(id){const f=cur.fx.find(x=>x.id===id);if(!f)return;f.apply();cur.fxId=id;hl();dirty=true;kick()},
   select(id){selId=id===selId?null:id;hl();kick();return selId},
   selected:()=>selId,
-  view(k){const v=cur.views[k];if(!v)return;auto=false;if(k===`in`&&shellMode===1){shellMode=0;applyShell()}
+  view(k){const v=cur.views[k];if(!v)return;auto=false;if(v[2]!=null){shellMode=v[2];applyShell()}else if(k===`in`&&shellMode===1&&!hyb){shellMode=0;applyShell()}
    anim={t0:performance.now(),ms:matchMedia(`(prefers-reduced-motion: reduce)`).matches?1:520,p0:camera.position.clone(),p1:new T.Vector3(...v[0]),q0:controls.target.clone(),q1:new T.Vector3(...v[1])};root.rotation.y=0;kick()},
   shell(m){shellMode=m;applyShell();kick()}, shellMode:()=>shellMode,
   door(t){if(cur&&cur.door){cur.door.set(t?1:0);dirty=true;kick()}},

@@ -166,6 +166,7 @@ td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;direction:ltr
 .stage .tools{position:absolute;top:8px;inset-inline-end:8px;display:flex;flex-direction:column;gap:6px}
 .stage .tools button{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:5px 9px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:34px}
 .stage .tools button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stage .load{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:var(--muted);pointer-events:none}
 .stage .fail{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--muted)}
 .sl{display:grid;grid-template-columns:54px 1fr 58px;gap:10px;align-items:center}
 .sl b{font-family:var(--f-mono);font-size:15px;direction:ltr;text-align:right}

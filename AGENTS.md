@@ -19,7 +19,8 @@ Live site: https://yosi26.github.io/cnc-operator-guide/
 | `js/calc.js` | Calculator formulas (`CALC`) and calculator definitions (`D.calcs`). |
 | `js/models3d.js` | The schematic 3D machine models (three.js r128). One builder per machine architecture. |
 | `js/app.js` | Router, pages, search. Pages are functions: `home`, `operate`, `models`, `alarms`, `calc`, `program`, `maint`, `trouble`, `machines`, `safety`, `cam`, `more`. |
-| `js/vendor/` | three.js r128 and OrbitControls. Do not edit. |
+| `js/vendor/` | three.js r128, OrbitControls, GLTFLoader and the meshopt decoder (all r128). Do not edit. |
+| `models/` | Real-look machine shells (`.glb`), used on the 3D page around the moving schematic parts. |
 | `OperatorGuide-CNC.apk` | Android app (WebView wrapper with a bundled copy of the site). |
 | `android/` | Source of the Android wrapper and `build-apk.sh`. |
 
@@ -46,6 +47,18 @@ Live site: https://yosi26.github.io/cnc-operator-guide/
 - **Troubleshooting item:** add `{id, t, tags, c, f}` to `D.trouble`.
 - **Calculator:** add an entry to `D.calcs` with fields `f`, a `run(i)` function returning `{o:[[label,value,unit]], w, n}`, and formula lines `fm`.
 - **New page:** write a function in `js/app.js`, add it to `PAGES` and `ROUTES`, and add a tile on `home` or `more`.
+
+## Real-look shells (`models/*.glb`)
+
+A machine in `D.models` can have a real-look exterior around its moving schematic parts. Today only `integrex` has one.
+
+- `glb`: path of the shell file.
+- `real.k` and `real.o`: scale and offset that place the shell in schematic coordinates (`schematic = glb * k + o`).
+- `real.floor`: height of the shell's floor, where the ground grid moves to.
+- `real.hide`: schematic parts hidden in this mode because the shell has its own (for example the control panel).
+- `real.views`: camera positions for the view buttons. A third value in a view sets the shell mode (0 transparent, 1 full, 2 hidden).
+
+Rules for a shell file: one mesh is fine, but its fused interior and the window glass must be cut out so the moving parts show through the window; all logos, badges and brand or model lettering must be removed from every texture (color, normal and metal/rough maps); keep the file around 3 MB or less (meshopt geometry, WebP textures at 2048).
 
 ## Checking a change
 

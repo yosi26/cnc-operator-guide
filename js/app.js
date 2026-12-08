@@ -85,23 +85,29 @@
  /* ----- תלת-ממד ----- */
  function models(){
   const m=D.models.find(x=>x.id===st.model)||D.models[0];st.model=m.id;
+  M3.unmount();
+  const real=!!(m.glb&&m.real&&st.real!==false&&window.THREE&&THREE.GLTFLoader);
   main.innerHTML=sheet(`המכונה בתלת-ממד`,`בחר תצורה, סובב אותה באצבע, היכנס פנימה, הזז את הצירים והקש על רכיב כדי לדעת מה הוא עושה.`,`02`)+
   `<div class="chips scroll" id="mpick">${D.models.map(x=>`<button class="chip" data-mod="${x.id}" aria-pressed="${x.id===m.id}">${esc(x.n)}</button>`).join(``)}</div>
   <div><h2>${esc(m.n)}</h2><p class="muted">${esc(m.sub)}</p></div>
-  <div class="stage"><div class="vp" id="vp"></div><span class="tag">SCHEMATIC · NOT TO SCALE</span>
-   <span class="hint">גרור לסיבוב · צבוט לזום · הקש על רכיב</span></div>
-  <div class="chips scroll" id="vtools" aria-label="מבטים ותצוגה"><button class="chip" data-v="in">כנס פנימה</button><button class="chip" data-v="out">מבחוץ</button><button class="chip" data-v="op">עמדת מפעיל</button><button class="chip" data-v="top">מלמעלה</button><button class="chip" id="shl">מעטפת: שקופה</button><button class="chip" id="dor" aria-pressed="false">פתח דלת</button></div>
+  ${m.glb?`<div class="chips" id="vmode" role="group" aria-label="סוג תצוגה"><button class="chip" data-vm="0" aria-pressed="${!real}">סכמטי עם צירים</button><button class="chip" data-vm="1" aria-pressed="${real}">מראה אמיתי</button></div>`:``}
+  <div class="stage"><div class="vp" id="vp"></div><span class="tag">${real?`AI SHELL · SCHEMATIC PARTS`:`SCHEMATIC · NOT TO SCALE`}</span>
+   <span class="hint">גרור לסיבוב · צבוט לזום · הקש על רכיב</span>${real?`<span class="load" id="rvl">טוען מעטפת…</span>`:``}</div>
+  <div class="chips scroll" id="vtools" aria-label="מבטים ותצוגה"><button class="chip" data-v="in">כנס פנימה</button><button class="chip" data-v="out">מבחוץ</button><button class="chip" data-v="op">עמדת מפעיל</button><button class="chip" data-v="top">מלמעלה</button><button class="chip" id="shl">מעטפת: שקופה</button>${real?``:`<button class="chip" id="dor" aria-pressed="false">פתח דלת</button>`}</div>
   <div id="pinfo"></div>
   <div class="card"><div class="tabs" role="tablist">${[[`ax`,`צירים`],[`parts`,`רכיבים`],[`fx`,`הצבת חלק`],[`ser`,`סדרות`]].map(t=>`<button role="tab" data-mt="${t[0]}" aria-selected="${st.mt===t[0]}">${t[1]}</button>`).join(``)}</div><div class="pad" id="mtab"></div></div>
-  <div class="box note">מודל סכמטי של תצורת המכונה, שנבנה להדרכה. הוא מראה אילו רכיבים קיימים, איך כל ציר נע ואיפה יושב החלק. הוא אינו שרטוט יצרן, אינו בקנה מידה, ומהלכי הצירים בו באחוזים ולא במילימטרים.</div>`;
+  ${real?`<div class="box note">המעטפת החיצונית היא דגם להמחשה שנוצר בכלי בינה מלאכותית, לא שרטוט יצרן. החלקים שבפנים הם מהמודל הסכמטי: הם מראים אילו רכיבים קיימים ואיך כל ציר נע, לא בקנה מידה, ומהלכי הצירים באחוזים ולא במילימטרים.</div>`:`<div class="box note">מודל סכמטי של תצורת המכונה, שנבנה להדרכה. הוא מראה אילו רכיבים קיימים, איך כל ציר נע ואיפה יושב החלק. הוא אינו שרטוט יצרן, אינו בקנה מידה, ומהלכי הצירים בו באחוזים ולא במילימטרים.</div>`}`;
   $$(`[data-mod]`,main).forEach(b=>b.onclick=()=>{st.model=b.dataset.mod;save();models()});
+  $$(`[data-vm]`,main).forEach(b=>b.onclick=()=>{st.real=b.dataset.vm===`1`;save();models()});
   $$(`[data-mt]`,main).forEach(b=>b.onclick=()=>{st.mt=b.dataset.mt;save();$$(`[data-mt]`,main).forEach(x=>x.setAttribute(`aria-selected`,x===b));mtab()});
   const vp=$(`#vp`);let ok=false;
-  if(M3.ok()){try{M3.mount(vp,m.id,{onPick:id=>{pinfo();if(st.mt===`parts`)mtab()}});ok=true}catch(e){}}
+  const ld=$(`#rvl`),onState=(k,v)=>{if(!ld)return;if(k===`loading`)ld.textContent=v==null?`טוען מעטפת…`:`טוען מעטפת… ${Math.round(v*100)}%`;else{ld.remove();if(k===`error`){const n=document.createElement(`div`);n.className=`box warn`;n.textContent=`המעטפת האמיתית לא נטענה, מוצג המודל הסכמטי. בדוק חיבור לאינטרנט ונסה שוב.`;$(`.stage`,main).after(n)}}};
+  if(M3.ok()){try{M3.mount(vp,m.id,real?{onPick:id=>{pinfo();if(st.mt===`parts`)mtab()},glb:m.glb,real:m.real,onState}:{onPick:id=>{pinfo();if(st.mt===`parts`)mtab()}});ok=true}catch(e){}}
   if(!ok){vp.innerHTML=`<div class="fail">התצוגה התלת-ממדית לא נטענה במכשיר הזה. רשימת הרכיבים וההנחיות להצבת חלק זמינות למטה.</div>`;$(`#vtools`).style.display=`none`}
-  $$(`[data-v]`,main).forEach(b=>b.onclick=()=>M3.view(b.dataset.v));
-  const SH=[`שקופה`,`מלאה`,`מוסתרת`];$(`#shl`).onclick=function(){const n=(M3.shellMode()+1)%3;M3.shell(n);this.textContent=`מעטפת: `+SH[n]};
-  $(`#dor`).onclick=function(){const on=this.getAttribute(`aria-pressed`)!==`true`;this.setAttribute(`aria-pressed`,on);this.textContent=on?`סגור דלת`:`פתח דלת`;M3.door(on)};
+  const SH=[`שקופה`,`מלאה`,`מוסתרת`],shl=$(`#shl`),shLab=()=>{if(ok)shl.textContent=`מעטפת: `+SH[M3.shellMode()]};shLab();
+  $$(`[data-v]`,main).forEach(b=>b.onclick=()=>{M3.view(b.dataset.v);shLab()});
+  shl.onclick=function(){const n=(M3.shellMode()+1)%3;M3.shell(n);shLab()};
+  if($(`#dor`))$(`#dor`).onclick=function(){const on=this.getAttribute(`aria-pressed`)!==`true`;this.setAttribute(`aria-pressed`,on);this.textContent=on?`סגור דלת`:`פתח דלת`;M3.door(on)};
   function pinfo(){const id=M3.selected(),p=ok&&id?M3.parts().find(x=>x.id===id):null;$(`#pinfo`).innerHTML=p?`<div class="card pad stack" style="gap:6px;border-color:var(--accent)"><div class="row"><span class="dot" style="background:${p.col}"></span><h3>${esc(p.name)}</h3></div><p>${esc(p.desc)}</p></div>`:``}
   function mtab(){const el=$(`#mtab`);
    if(!ok&&(st.mt===`ax`||st.mt===`parts`||st.mt===`fx`)){st.mt=`ser`}
