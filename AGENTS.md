@@ -57,6 +57,8 @@ A machine in `D.models` can have a real-look exterior around its moving schemati
 - `real.floor`: height of the shell's floor, where the ground grid moves to.
 - `real.hide`: schematic parts hidden in this mode because the shell has its own (for example the control panel).
 - `real.views`: camera positions for the view buttons. A third value in a view sets the shell mode (0 transparent, 1 full, 2 hidden).
+- `real.move`: pieces of the .glb (by node name) that follow sliders. Each entry is `[axis, 't', [dx,dy,dz] per slider unit, slider value where the piece sits as in the file]` or `[axis, 'r', [axis direction], start value in degrees, [pivot x,y,z]]`, all in .glb units. When `move` is set, the schematic parts are hidden except the workpiece; `parts`, `axes` and `fx` limit the lists shown; `names` and `vals` rename axes and set their start values; `pick` makes .glb pieces tappable as schematic part ids; `light` adds ambient light.
+- The multitasking machine uses `models/multitask-machine-hq.glb` at full quality (about 79 MB, 4096 textures), at the owner's request.
 - In this mode the schematic parts get metal and paint finishes (`REAL` in `js/models3d.js`) instead of the axis colours, and a part flashes in its axis colour while its slider moves. Plain schematic mode is unchanged.
 
 Rules for a shell file: one mesh is fine, but its fused interior and the window glass must be cut out so the moving parts show through the window; all logos, badges and brand or model lettering must be removed from every texture (color, normal and metal/rough maps); keep the file around 3 MB or less (meshopt geometry, WebP textures at 2048).

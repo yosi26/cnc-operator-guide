@@ -4,7 +4,7 @@ const M3 = (function(){
  const HEX={X:`#d8483e`,Y:`#2a9a5d`,Z:`#2a77cb`,R:`#e0951a`,R2:`#8656d6`,N:`#7b8791`};
  const A=40*Math.PI/180,SA=Math.sin(A),CA=Math.cos(A),TIP=.63,TIPM=.76;
  const SY=2.0+.75*CA-1.05*SA,SZ=-.7+.75*SA+1.05*CA; /* ציר הספינדל במחרטה */
- let T,renderer,scene,camera,controls,host,root,cur=null,raf=0,dirty=true,ro=null,auto=false,anim=null,reg=[],shell=[],glass=[],shellMode=0,selId=null,onPick=null,down=null,hyb=null,hid=null,realG=null,realTok=0,gridH=null,baseViews=null;
+ let T,renderer,scene,camera,controls,host,root,cur=null,raf=0,dirty=true,ro=null,auto=false,anim=null,reg=[],shell=[],glass=[],shellMode=0,selId=null,onPick=null,down=null,realN=null,pickN=null,hyb=null,hid=null,realG=null,realTok=0,gridH=null,baseViews=null;
 
  const mat=(c,op)=>{const m=new T.MeshLambertMaterial({color:c});if(op!=null){m.transparent=true;m.opacity=op;m.depthWrite=false}return m};
  const box=(w,h,d,c,op)=>new T.Mesh(new T.BoxGeometry(w,h,d),mat(c,op));
@@ -299,10 +299,10 @@ const M3 = (function(){
  /* מצב משולב: מעטפת אמיתית מקובץ glb, והחלקים הנעים מהמודל הסכמטי בפנים */
  function applyShell(){
   if(hyb){shell.forEach(o=>o.visible=false);glass.forEach(o=>o.visible=false);
-   if(realG){realG.visible=shellMode!==2;const tr=shellMode===0;realG.traverse(o=>{if(o.material){const m=o.material;m.transparent=tr;m.opacity=tr?.22:1;m.depthWrite=!tr;m.needsUpdate=true}})}
+   if(realG){realG.visible=shellMode!==2;const tr=shellMode===0;realG.traverse(o=>{if(o.material&&!o.userData.solid){const m=o.material;m.transparent=tr;m.opacity=tr?.22:1;m.depthWrite=!tr;m.needsUpdate=true}})}
    dirty=true;return}
   shell.forEach(o=>{o.visible=shellMode!==2;o.material.opacity=shellMode===1?.93:.13;o.material.depthWrite=shellMode===1});glass.forEach(o=>{o.visible=shellMode!==2;o.material.opacity=shellMode===1?.28:.16});dirty=true}
- function hl(){reg.forEach(r=>r.obj.traverse(o=>{if(o.material&&o.material.emissive&&!o.userData.shell){let p=o,id=null;while(p&&!id){id=p.userData.part;p=p.parent}o.material.emissive.setHex(id===selId&&selId?0x3a3206:0)}}));dirty=true}
+ function hl(){if(pickN)pickN.forEach(n=>n.traverse(o=>{if(o.material&&o.material.emissive)o.material.emissive.setHex(n.userData.pid===selId&&selId?0x3a3206:0)}));reg.forEach(r=>r.obj.traverse(o=>{if(o.material&&o.material.emissive&&!o.userData.shell){let p=o,id=null;while(p&&!id){id=p.userData.part;p=p.parent}o.material.emissive.setHex(id===selId&&selId?0x3a3206:0)}}));dirty=true}
  function frame(){raf=0;let again=false;
   if(anim){const k=Math.min(1,(performance.now()-anim.t0)/anim.ms),e=k*k*(3-2*k);camera.position.lerpVectors(anim.p0,anim.p1,e);controls.target.lerpVectors(anim.q0,anim.q1,e);if(k>=1)anim=null;else again=true;dirty=true}
   if(auto&&!anim){root.rotation.y+=.0025;dirty=true;again=true}
@@ -311,28 +311,44 @@ const M3 = (function(){
  function kick(){if(!raf)raf=requestAnimationFrame(frame)}
  function size(){if(!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;kick()}
  function pickAt(ev){const r=renderer.domElement.getBoundingClientRect(),m=new T.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1),rc=new T.Raycaster();rc.setFromCamera(m,camera);
-  const hits=rc.intersectObjects(root.children,true);for(const h of hits){let o=h.object,sk=false,id=null;if(!o.visible)continue;
-   if(o.userData.real){if(shellMode===1)return null;continue}let p=o;while(p){if(p.userData.shell&&!p.userData.part)sk=true;if(!id&&p.userData.part)id=p.userData.part;if(p.visible===false)sk=true;p=p.parent}
+  const hits=rc.intersectObjects(realN?root.children.filter(c=>c!==realG).concat(pickN):root.children,true);hits.sort((a,b)=>a.distance-b.distance);for(const h of hits){let o=h.object,sk=false,id=null;if(!o.visible)continue;
+   if(o.userData.real){let q=o;while(q&&!q.userData.pid)q=q.parent;if(q)return q.userData.pid;if(shellMode===1&&!realN)return null;continue}let p=o;while(p){if(p.userData.shell&&!p.userData.part)sk=true;if(!id&&p.userData.part)id=p.userData.part;if(p.visible===false)sk=true;p=p.parent}
    if(sk&&id!==`door`)continue;if(id===`door`&&shellMode!==1)continue;if(id)return id}return null}
  /* גימור אמיתי לחלקים: [צבע, מתכתיות, חספוס] */
  const REAL={};[[PAL.X,0x7d868e,.15,.55],[PAL.Y,0x6c747c,.2,.5],[PAL.Z,0x9ea7af,.85,.32],[PAL.R,0x4a5158,.25,.45],[PAL.R2,0x6f7880,.15,.55],[PAL.cast,0x8a939b,.15,.6],[PAL.base,0x5d656c,.1,.75],
   [PAL.steel,0xa3abb2,.9,.34],[PAL.dark,0x23272b,.5,.45],[PAL.tool,0x8f979e,1,.22],[PAL.work,0xcfd4d9,.95,.18],[PAL.cover,0xc9cfd4,.1,.5],[PAL.pal,0x7f8891,.5,.4]].forEach(r=>REAL[r[0]]=r.slice(1));
  function realMats(){root.traverse(o=>{if(!o.isMesh||o.userData.real||!o.material||!o.material.isMeshLambertMaterial||o.material.transparent)return;
    const m=o.material,r=REAL[m.color.getHex()];if(!r)return;o.material=new T.MeshStandardMaterial({color:r[0],metalness:r[1],roughness:r[2],side:m.side,envMapIntensity:.4});m.dispose()})}
+ /* חלקים אמיתיים שזזים עם המחוונים: real.move בנתוני המכונה, ביחידות של קובץ ה-glb */
+ function applyReal(){if(!realN)return;realN.forEach(rn=>{const tr=new T.Vector3(),rot=new T.Matrix4();
+   rn.mv.forEach(([id,kind,vec,v0,piv])=>{const a=cur.ax.find(x=>x.id===id);if(!a)return;const d=a.val-v0;
+    if(kind===`t`)tr.add(new T.Vector3(...vec).multiplyScalar(d));
+    else{const P=new T.Vector3(...piv);rot.premultiply(new T.Matrix4().makeTranslation(P.x,P.y,P.z).multiply(new T.Matrix4().makeRotationAxis(new T.Vector3(...vec).normalize(),d*Math.PI/180)).multiply(new T.Matrix4().makeTranslation(-P.x,-P.y,-P.z)))}});
+   rn.node.matrix.makeTranslation(tr.x,tr.y,tr.z).multiply(rot).multiply(rn.base);rn.node.matrixWorldNeedsUpdate=true});dirty=true}
+ /* כשיש חלקים אמיתיים: מסתירים את החלקים הסכמטיים, חוץ מחלק העבודה וחיצי הצירים */
+ function hideSchem(){if(!hyb||!hyb.move)return;root.traverse(o=>{if(!o.isMesh||o.userData.real)return;let p=o;while(p){if(p.userData.shell)return;p=p.parent}o.visible=!!o.userData.work})}
+ function markWork(){root.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===PAL.work)o.userData.work=1})}
  let flashL=[],flashT=0;
- function flash(obj,col){flashL.forEach(m=>m.emissive.setHex(0));flashL=[];const c=new T.Color(col).multiplyScalar(.85);
-  obj.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&!o.userData.shell){o.material.emissive.copy(c);flashL.push(o.material)}});
+ function flash(obj,col,id){if(realN&&id){const rn=realN.find(r=>r.mv.some(m=>m[0]===id));if(rn)obj=rn.node}flashL.forEach(m=>m.emissive.setHex(0));flashL=[];const c=new T.Color(col).multiplyScalar(.85);
+  obj.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&(!o.userData.shell||o.userData.solid)){o.material.emissive.copy(c);flashL.push(o.material)}});
   clearTimeout(flashT);flashT=setTimeout(()=>{flashL.forEach(m=>m.emissive.setHex(0));flashL=[];hl();kick()},900);dirty=true;kick()}
  function hybrid(on,opt){
-  if(!on){hyb=null;hid=null;cur.views=baseViews;if(cur.door&&cur.door.g)cur.door.g.visible=true;reg.forEach(r=>r.obj.visible=true);if(gridH)gridH.position.y=0;shellMode=0;applyShell();return}
-  hid=new Set(hyb.hide.concat([`door`]));realMats();
-  if(T.RoomEnvironment&&T.PMREMGenerator){const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose()}reg.forEach(r=>{if(hid.has(r.id)&&r.id!==`door`)r.obj.visible=false});
+  if(!on){hyb=null;hid=null;realN=null;pickN=null;root.traverse(o=>{if(o.isMesh&&!o.userData.real)o.visible=true});cur.views=baseViews;if(cur.door&&cur.door.g)cur.door.g.visible=true;reg.forEach(r=>r.obj.visible=true);if(gridH)gridH.position.y=0;shellMode=0;applyShell();return}
+  hid=new Set(hyb.parts?reg.map(r=>r.id).filter(id=>!hyb.parts.includes(id)):hyb.hide.concat([`door`]));
+  if(hyb.light)root.add(new T.AmbientLight(0xffffff,hyb.light));
+  if(hyb.move){cur.ax.forEach(a=>{if(hyb.names&&hyb.names[a.id])a.name=hyb.names[a.id];if(hyb.vals&&hyb.vals[a.id]!=null){a.val=hyb.vals[a.id];a.set(a.val)}});markWork();hideSchem()}
+  realMats();
+  if(T.RoomEnvironment&&T.PMREMGenerator){const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose()}if(!hyb.move)reg.forEach(r=>{if(hid.has(r.id)&&r.id!==`door`)r.obj.visible=false});
   if(cur.door&&cur.door.g)cur.door.g.visible=false;cur.views=hyb.views;
   const v=cur.views.out;camera.position.set(...v[0]);controls.target.set(...v[1]);
   const my=++realTok,st=opt.onState||(()=>{}),L=new T.GLTFLoader();if(window.MeshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);st(`loading`,null);
   L.load(opt.glb,g=>{if(my!==realTok||!root)return;realG=g.scene;realG.scale.setScalar(hyb.k);realG.position.set(...hyb.o);
     realG.traverse(o=>{o.userData.shell=1;o.userData.real=1;if(o.material){if(o.material.map)o.material.map.encoding=T.LinearEncoding;o.material.side=T.DoubleSide;o.material.envMapIntensity=0}});
-    root.add(realG);if(gridH)gridH.position.y=hyb.floor;applyShell();kick();st(`ready`)},
+    if(hyb.move){realN=[];pickN=[];const nodes={};realG.traverse(o=>{if(o.name)nodes[o.name]=o});
+     Object.keys(hyb.move).forEach(n=>{const node=nodes[n];if(!node)return;node.updateMatrix();node.matrixAutoUpdate=false;realN.push({node,mv:hyb.move[n],base:node.matrix.clone()})});
+     Object.keys(Object.assign({},hyb.move,hyb.pick||{})).forEach(n=>{const node=nodes[n];if(!node)return;node.userData.solid=1;if(hyb.pick&&hyb.pick[n]){node.userData.pid=hyb.pick[n];pickN.push(node)}
+      node.traverse(o=>{if(o.material){o.material=o.material.clone();o.userData.solid=1}})});applyReal()}
+    root.add(realG);if(gridH)gridH.position.y=hyb.floor;applyShell();hl();kick();st(`ready`)},
    e=>{if(my===realTok&&e&&e.total)st(`loading`,e.loaded/e.total)},
    ()=>{if(my!==realTok||!root)return;hybrid(false);const w=cur.views.out;camera.position.set(...w[0]);controls.target.set(...w[1]);kick();st(`error`)})}
  const api={
@@ -351,11 +367,11 @@ const M3 = (function(){
    const cv=renderer.domElement;cv.addEventListener(`pointerdown`,e=>{down=[e.clientX,e.clientY]});
    cv.addEventListener(`pointerup`,e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d<7){const id=pickAt(e);if(id){api.select(id);if(onPick)onPick(id)}}});
    if(window.ResizeObserver){ro=new ResizeObserver(size);ro.observe(el)}size();kick();return api},
-  unmount(){realTok++;if(realG){realG.traverse(o=>{if(o.material)for(const k in o.material){const v=o.material[k];if(v&&v.isTexture)v.dispose()}});realG=null}hyb=null;hid=null;clearTimeout(flashT);flashL=[];if(scene&&scene.environment){scene.environment.dispose();scene.environment=null}if(raf)cancelAnimationFrame(raf);raf=0;if(ro){ro.disconnect();ro=null}if(controls){controls.dispose();controls=null}
+  unmount(){realTok++;if(realG){realG.traverse(o=>{if(o.material)for(const k in o.material){const v=o.material[k];if(v&&v.isTexture)v.dispose()}});realG=null}realN=null;pickN=null;hyb=null;hid=null;clearTimeout(flashT);flashL=[];if(scene&&scene.environment){scene.environment.dispose();scene.environment=null}if(raf)cancelAnimationFrame(raf);raf=0;if(ro){ro.disconnect();ro=null}if(controls){controls.dispose();controls=null}
    if(root){clear(root);root=null}if(renderer){renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();if(renderer.domElement.parentNode)renderer.domElement.parentNode.removeChild(renderer.domElement);renderer=null}host=null;cur=null;anim=null},
-  axes:()=>cur?cur.ax:[], parts:()=>hid?reg.filter(r=>!hid.has(r.id)):reg, real:()=>!!hyb, fixtures:()=>cur?cur.fx:[], fixtureId:()=>cur?cur.fxId:null,
-  setAxis(id,v){if(!cur)return;const a=cur.ax.find(x=>x.id===id);if(!a)return;a.val=Math.max(a.min,Math.min(a.max,v));a.set(a.val);if(hyb&&a.obj)flash(a.obj,a.col);dirty=true;kick();const el=document.getElementById(`ax-`+id);if(el){el.value=a.val;const o=document.getElementById(`axo-`+id);if(o)o.textContent=Math.round(a.val)+a.unit}},
-  setFixture(id){const f=cur.fx.find(x=>x.id===id);if(!f)return;f.apply();if(hyb)realMats();cur.fxId=id;hl();dirty=true;kick()},
+  axes:()=>cur?(hyb&&hyb.axes?cur.ax.filter(a=>hyb.axes.includes(a.id)):cur.ax):[], parts:()=>hid?reg.filter(r=>!hid.has(r.id)):reg, real:()=>!!hyb, fixtures:()=>cur?(hyb&&hyb.fx?cur.fx.filter(f=>hyb.fx.includes(f.id)):cur.fx):[], fixtureId:()=>cur?cur.fxId:null,
+  setAxis(id,v){if(!cur)return;const a=cur.ax.find(x=>x.id===id);if(!a)return;a.val=Math.max(a.min,Math.min(a.max,v));a.set(a.val);if(hyb){applyReal();if(a.obj)flash(a.obj,a.col,a.id)}dirty=true;kick();const el=document.getElementById(`ax-`+id);if(el){el.value=a.val;const o=document.getElementById(`axo-`+id);if(o)o.textContent=Math.round(a.val)+a.unit}},
+  setFixture(id){const f=cur.fx.find(x=>x.id===id);if(!f)return;f.apply();if(hyb){markWork();realMats();hideSchem();applyReal()}cur.fxId=id;hl();dirty=true;kick()},
   select(id){selId=id===selId?null:id;hl();kick();return selId},
   selected:()=>selId,
   view(k){const v=cur.views[k];if(!v)return;auto=false;if(v[2]!=null){shellMode=v[2];applyShell()}else if(k===`in`&&shellMode===1&&!hyb){shellMode=0;applyShell()}
