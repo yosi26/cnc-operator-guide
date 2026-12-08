@@ -241,7 +241,11 @@
   main.innerHTML=sheet(`כל המדריך`,`שאר הפרקים.`,`11`)+`<div class="grid">${t.map(x=>`<a class="tile" href="#${x[0]}"><i>${x[1]}</i><b>${x[2]}</b><span>${x[3]}</span></a>`).join(``)}</div>`+(window.APK_URL?`<a class="btn" href="${window.APK_URL}" download>הורדת האפליקציה לאנדרואיד (APK)</a>`:``)+(window.WIN_URL?`<a class="btn" href="${window.WIN_URL}" download>הורדת התוכנה למחשב Windows (zip)</a>`:``)+foot()}
 
  const PAGES={home,operate,models,alarms,calc,program,maint,trouble,machines,safety,cam,more};
- function route(){let r=(location.hash||`#home`).slice(1);if(!PAGES[r])r=`home`;
+ function route(){let r=(location.hash||`#home`).slice(1);
+  /* קישור ישיר למכונה ולדגם: #models/integrex או #models/integrex/v1 (v1 = דגם 1, v2 = דגם 2, s = סכמטי) */
+  const dl=r.match(/^models\/([a-z0-9]+)(?:\/([a-z0-9]+))?$/);
+  if(dl&&D.models.some(x=>x.id===dl[1])){st.model=dl[1];if(dl[2]===`s`)st.real=false;else if(dl[2]){st.real=true;st.look=dl[2]}save();history.replaceState(null,``,`#models`);r=`models`}
+  if(!PAGES[r])r=`home`;
   M3.unmount();window.scrollTo(0,0);
   $$(`#bot a, #tnav a`).forEach(a=>{const on=a.getAttribute(`href`)===`#`+r||(a.dataset.grp&&a.dataset.grp.split(` `).indexOf(r)>=0);if(on)a.setAttribute(`aria-current`,`page`);else a.removeAttribute(`aria-current`)});
   topCtx();PAGES[r]();save();afterRender()}

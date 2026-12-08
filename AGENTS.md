@@ -65,6 +65,8 @@ A machine in `D.models` can have a real-look exterior around its moving schemati
 
 Rules for a shell file: one mesh is fine, but its fused interior and the window glass must be cut out so the moving parts show through the window; all logos, badges and brand or model lettering must be removed from every texture (color, normal and metal/rough maps); keep the file around 3 MB or less (meshopt geometry, WebP textures at 2048).
 
+Direct links: `#models/<model id>` opens a machine on the 3D page; add `/v1`, `/v2` (a look id) or `/s` (schematic), e.g. `#models/integrex/v1`.
+
 ## Checking a change
 
 Open `index.html` in a browser (a local static server or the file itself) and check the browser console for errors on every page, including the 3D page with each of the 12 models.
