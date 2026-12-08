@@ -23,6 +23,8 @@ Live site: https://yosi26.github.io/cnc-operator-guide/
 | `models/` | Real-look machine shells (`.glb`), used on the 3D page around the moving schematic parts. |
 | `OperatorGuide-CNC.apk` | Android app (WebView wrapper with a bundled copy of the site). |
 | `android/` | Source of the Android wrapper and `build-apk.sh`. |
+| `OperatorGuide-CNC-Windows.zip` | Windows app (Electron). Unzip and run `OperatorGuide-CNC.exe`. Built by `desktop/build-win.sh`. |
+| `desktop/` | Source of the Windows wrapper. The .glb models are not inside the zip (GitHub's 100 MB file limit): the app fetches them once from the live site and keeps them. |
 
 ## Text markup inside data strings
 
@@ -70,6 +72,6 @@ A syntax error in any data file breaks the whole app, so validate JavaScript syn
 
 ## The Android app
 
-The APK contains its own copy of the site, so it does **not** change when the site changes.
+The APK (served inside the app from `https://appassets.androidplatform.net/`, so .glb files load) contains its own copy of the site, including `models/`, so it does **not** change when the site changes.
 To update it, run `android/build-apk.sh` (needs the Android SDK) and commit the new `OperatorGuide-CNC.apk`.
 The signing key is not in this repository. An APK signed with a different key cannot be installed over the old app; the old one must be uninstalled first.

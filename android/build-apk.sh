@@ -4,10 +4,10 @@
 set -e
 BT="$ANDROID_HOME/build-tools/34.0.0"; AJ="$ANDROID_HOME/platforms/android-34/android.jar"
 W=$(mktemp -d); mkdir -p "$W/assets" "$W/obj" "$W/dex"
-cp -r index.html css js "$W/assets/"
+cp -r index.html css js models "$W/assets/"
 sed -i '/window.APK_URL/d' "$W/assets/index.html"   # no download button inside the app itself
 "$BT/aapt2" compile --dir android/res -o "$W/res.zip"
-"$BT/aapt2" link -o "$W/base.apk" -I "$AJ" --manifest android/AndroidManifest.xml -A "$W/assets" --min-sdk-version 23 --target-sdk-version 34 "$W/res.zip"
+"$BT/aapt2" link -o "$W/base.apk" -I "$AJ" --manifest android/AndroidManifest.xml -A "$W/assets" --min-sdk-version 23 --target-sdk-version 34 -0 glb -0 png -0 webp "$W/res.zip"
 javac -source 8 -target 8 -nowarn -cp "$AJ" -d "$W/obj" android/src/app/opguide/cnc/*.java
 "$BT/d8" --release --lib "$AJ" --min-api 23 --output "$W/dex" $(find "$W/obj" -name "*.class")
 (cd "$W/dex" && zip -q ../base.apk classes.dex)

@@ -55,6 +55,7 @@
    <div class="card pad stack"><h3>המכונה והבקר שלי</h3><p class="muted small">הבחירה מסננת את נהלי ההפעלה, יחידות התכנות ורשימות התחזוקה.</p>${ctxChips(true)}</div>
    <div class="grid">${tiles.map(t=>`<a class="tile" href="#${t[0]}"><i>${t[1]}</i><b>${t[2]}</b><span>${t[3]}</span></a>`).join(``)}</div>
    ${window.APK_URL?`<a class="btn" href="${window.APK_URL}" download>הורדת האפליקציה לאנדרואיד (APK)</a>`:``}
+   ${window.WIN_URL?`<a class="btn" href="${window.WIN_URL}" download>הורדת התוכנה למחשב Windows (zip)</a>`:``}
    <div class="box warn"><b>לפני הרצה ראשונה של תוכנית</b><ul class="list">${D.safety.first.slice(0,3).map(x=>`<li>${F(x)}</li>`).join(``)}</ul><p style="margin-top:6px"><a href="#safety">הרשימה המלאה</a></p></div>
    ${foot()}
   </div>`;
@@ -235,7 +236,7 @@
  /* ----- עוד ----- */
  function more(){
   const t=[[`calc`,`04`,`מחשבונים`,`סל"ד, קידמה, הספק, טיב שטח, הברגות`],[`trouble`,`05`,`פתרון תקלות`,`לפי תסמין`],[`program`,`06`,`תכנות`,`יחידות MAZATROL וקודי G`],[`maint`,`07`,`תחזוקה`,`רשימות בדיקה`],[`safety`,`08`,`בטיחות והרצה ראשונה`,`לפני CYCLE START`],[`machines`,`09`,`מכונות וסדרות`,`משפחות, דורות ובקרים`],[`cam`,`10`,`SolidWorks ו-SolidCAM`,`מהמודל למכונה`]];
-  main.innerHTML=sheet(`כל המדריך`,`שאר הפרקים.`,`11`)+`<div class="grid">${t.map(x=>`<a class="tile" href="#${x[0]}"><i>${x[1]}</i><b>${x[2]}</b><span>${x[3]}</span></a>`).join(``)}</div>`+(window.APK_URL?`<a class="btn" href="${window.APK_URL}" download>הורדת האפליקציה לאנדרואיד (APK)</a>`:``)+foot()}
+  main.innerHTML=sheet(`כל המדריך`,`שאר הפרקים.`,`11`)+`<div class="grid">${t.map(x=>`<a class="tile" href="#${x[0]}"><i>${x[1]}</i><b>${x[2]}</b><span>${x[3]}</span></a>`).join(``)}</div>`+(window.APK_URL?`<a class="btn" href="${window.APK_URL}" download>הורדת האפליקציה לאנדרואיד (APK)</a>`:``)+(window.WIN_URL?`<a class="btn" href="${window.WIN_URL}" download>הורדת התוכנה למחשב Windows (zip)</a>`:``)+foot()}
 
  const PAGES={home,operate,models,alarms,calc,program,maint,trouble,machines,safety,cam,more};
  function route(){let r=(location.hash||`#home`).slice(1);if(!PAGES[r])r=`home`;

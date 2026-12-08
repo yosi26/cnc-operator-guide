@@ -1,0 +1,9 @@
+{
+  "name": "operator-guide-cnc",
+  "productName": "OperatorGuide-CNC",
+  "version": "2.0.0",
+  "description": "Operator Guide CNC - shop-floor guide (Hebrew)",
+  "main": "main.js",
+  "author": "yosi26",
+  "license": "UNLICENSED"
+}
