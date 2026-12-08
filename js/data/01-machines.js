@@ -140,10 +140,10 @@ D.models = [
   series:`HYPER QUADREX (HQR), SUPER QUADREX (SQR)`,
   about:`שני צריחים עובדים על אותו חלק בו-זמנית, מלמעלה ומלמטה, עם שני ספינדלים. מיועד לסדרות גדולות.`},
  {id:`integrex`, n:`רב-תהליכית אופקית`, sub:`INTEGREX עם ראש כרסום בציר B`, kind:`lathe`, looks:[
-  {id:`v1`, label:`דגם 1`, glb:`models/multitask-machine.glb`,
+  {id:`v1`, label:`דגם 1 · דלת סגורה`, glb:`models/multitask-machine.glb`,
    real:{k:4.6, o:[-.735,2.268,.014], floor:-1.044, hide:[`cnc`,`chip`],
     views:{out:[[-7.7,8.6,17.9],[-.7,2,.3]], in:[[1.3,3.2,4.2],[-.4,1.85,.5]], op:[[.5,2.6,9.5],[.3,2.1,.8]], top:[[.2,16,2],[.2,1.5,.2],0]}}},
-  {id:`v2`, label:`דגם 2 · איכות מלאה`, glb:`models/multitask-machine-hq.glb`,
+  {id:`v2`, label:`דגם 2 · דלת פתוחה`, glb:`models/multitask-machine-hq.glb`,
    real:{k:3.07, o:[-.021,1.791,.191], floor:-.149, hide:[], light:.4,
    parts:[`chuck`,`work`,`bhead`,`cnc`], axes:[`X`,`Y`,`Z`,`B`,`C`,`W`], fx:[`short`,`bar`],
    names:{W:`היחידה הימנית, לאורך המיטה`}, vals:{X:30},
