@@ -82,8 +82,8 @@ const M3 = (function(){
    const base=low?Math.PI:0;tu.rotation.x=base;
    return {zG,xG,yG,tu,low,base}}
   function addCar(n,c,z0,z1,zv,lab){
-   ax.push({id:`X`+lab,name:c.low?`צריח תחתון, קרוב ורחוק מהמרכז`:`קרוב ורחוק מציר הסיבוב`,col:HEX.X,min:0,max:100,val:55,unit:`%`,set:v=>{const s=v/100*.42;c.xG.position.z=c.low?1.05+TIP+s:1.05-TIP-s}});
-   ax.push({id:`Z`+lab,name:`לאורך ציר הספינדל`,col:HEX.Z,min:0,max:100,val:zv,unit:`%`,set:v=>{c.zG.position.x=z0+v/100*(z1-z0)}})}
+   ax.push({id:`X`+lab,obj:c.xG,name:c.low?`צריח תחתון, קרוב ורחוק מהמרכז`:`קרוב ורחוק מציר הסיבוב`,col:HEX.X,min:0,max:100,val:55,unit:`%`,set:v=>{const s=v/100*.42;c.xG.position.z=c.low?1.05+TIP+s:1.05-TIP-s}});
+   ax.push({id:`Z`+lab,obj:c.zG,name:`לאורך ציר הספינדל`,col:HEX.Z,min:0,max:100,val:zv,unit:`%`,set:v=>{c.zG.position.x=z0+v/100*(z1-z0)}})}
   let c1,c2,mh;
   if(o.mill){
    const zG=grp(root,.4),SG=grp(zG,0,2.0,-.7);SG.rotation.x=A;
@@ -95,10 +95,12 @@ const M3 = (function(){
    P(bG,`bhead`,`ראש כרסום בציר B`,`ספינדל כרסום שמסתובב סביב ציר Y. ב-0 מעלות הכלי פונה אל הספינדל הראשי, ב-90 הוא ניצב לחלק, וב-180 הוא פונה אל הספינדל המשני. מחזיק גם כלי חריטה.`,HEX.R);
    P(yG,`ys`,`מגלשת Y`,`מזיזה את הראש מעל ומתחת לציר הסיבוב, לכרסום משטחים ולקידוח מחוץ למרכז.`,HEX.Y);
    mh={zG,xG,yG,bG};
-   ax.push({id:`X`,name:`ראש הכרסום, קרוב ורחוק מהמרכז`,col:HEX.X,min:0,max:100,val:88,unit:`%`,set:v=>{xG.position.z=1.05-(v/100*1.25-.05)}});
-   ax.push({id:`Y`,name:`מעל ומתחת למרכז`,col:HEX.Y,min:-50,max:50,val:0,unit:`%`,set:v=>{yG.position.y=v/100*.5}});
-   ax.push({id:`Z`,name:`לאורך ציר הספינדל`,col:HEX.Z,min:0,max:100,val:40,unit:`%`,set:v=>{zG.position.x=-.45+v/100*2.0}});
-   ax.push({id:`B`,name:`הטיית ראש הכרסום`,col:HEX.R,min:-30,max:210,val:90,unit:`°`,set:v=>{bG.rotation.y=(v-90)*Math.PI/180}});
+   if(hyb){put(bG,cyl(.1,.035,PAL.steel,`z`),0,0,.46);put(bG,cyl(.075,.1,PAL.steel,`z`,.05),0,0,.6);
+    const nz=put(bG,cyl(.012,.22,PAL.steel,`z`),.13,.06,.55);nz.rotation.y=-.35;const nz2=put(bG,cyl(.012,.22,PAL.steel,`z`),-.13,.06,.55);nz2.rotation.y=.35}
+   ax.push({id:`X`,obj:xG,name:`ראש הכרסום, קרוב ורחוק מהמרכז`,col:HEX.X,min:0,max:100,val:88,unit:`%`,set:v=>{xG.position.z=1.05-(v/100*1.25-.05)}});
+   ax.push({id:`Y`,obj:yG,name:`מעל ומתחת למרכז`,col:HEX.Y,min:-50,max:50,val:0,unit:`%`,set:v=>{yG.position.y=v/100*.5}});
+   ax.push({id:`Z`,obj:zG,name:`לאורך ציר הספינדל`,col:HEX.Z,min:0,max:100,val:40,unit:`%`,set:v=>{zG.position.x=-.45+v/100*2.0}});
+   ax.push({id:`B`,obj:bG,name:`הטיית ראש הכרסום`,col:HEX.R,min:-30,max:210,val:90,unit:`°`,set:v=>{bG.rotation.y=(v-90)*Math.PI/180}});
    const mg=magazine(root,.55,16,`x`);mg.position.set(-2.0,3.02,.25);
    P(mg,`mag`,`מחסנית כלים ומחליף (ATC)`,`מחזיקה את כלי הכרסום והחריטה של הראש. סידור הכלים נעשה ב-TOOL LAYOUT, וכל כלי חדש נמדד לפני שימוש.`);
   }else{
@@ -109,14 +111,17 @@ const M3 = (function(){
   }
   if(o.lower){const cl=carriage(3,.3,true,1);addCar(3,cl,-.38,1.4,35,`2`)}
   if(c1&&!o.twin)ax.push({id:`T`,name:`אינדקס הצריח`,col:HEX.N,min:1,max:12,val:1,unit:``,step:1,set:v=>{c1.tu.rotation.x=c1.base-(v-1)*Math.PI/6}});
-  if(o.c)ax.push({id:`C`,name:`סיבוב ומיקום זוויתי של הספינדל`,col:HEX.R2,min:0,max:360,val:0,unit:`°`,set:v=>{sp.rotation.x=v*Math.PI/180}});
+  if(o.c)ax.push({id:`C`,obj:sp,name:`סיבוב ומיקום זוויתי של הספינדל`,col:HEX.R2,min:0,max:360,val:0,unit:`°`,set:v=>{sp.rotation.x=v*Math.PI/180}});
   let ts,ss,swk;
   if(o.sub){ss=grp(root,1.95);P(put(ss,box(.7,1.1,1.1,PAL.cast),.4,1.6,.5),`sub`,`ספינדל משני`,`נע אל החלק, אוחז בו בזמן סיבוב מסונכרן ולוקח אותו מהספינדל הראשי. כך מעבדים גם את הצד האחורי בלי מגע יד.`,HEX.R2);
    const sc=grp(ss,0,SY,SZ);chuck(sc,-1);swk=grp(sc);
-   ax.push({id:`W`,name:`הספינדל המשני, לאורך המיטה`,col:HEX.R2,min:0,max:100,val:90,unit:`%`,set:v=>{ss.position.x=o.twin?1.6+v/100*.25:.75+v/100*1.1}})}
+   ax.push({id:`W`,obj:ss,name:`הספינדל המשני, לאורך המיטה`,col:HEX.R2,min:0,max:100,val:90,unit:`%`,set:v=>{ss.position.x=o.twin?1.6+v/100*.25:.75+v/100*1.1}})}
   else{ts=grp(root,2.2);put(ts,box(.7,1.3,.6,PAL.cast),0,1.57,SZ);put(ts,cyl(.1,.4,PAL.steel,`x`),-.5,SY,SZ);put(ts,cyl(.09,.16,PAL.dark,`-x`,0),-.78,SY,SZ);
    P(ts,`tail`,`קונוס נגדי`,`תומך בקצה של חלק ארוך כדי שלא יתכופף ולא ירעד. מיקומו מוזן במסך הסטאפ, והבקר מגן עליו מפני התנגשות עם הכלי.`,HEX.R2);
    ax.push({id:`W`,name:`הקונוס הנגדי, לאורך המיטה`,col:HEX.R2,min:0,max:100,val:100,unit:`%`,set:v=>{ts.position.x=.7+v/100*1.5}})}
+  if(hyb&&big){const wc=grp(root,0,2.0,-.7);wc.rotation.x=A;
+   for(let k=0;k<7;k++){const x=-1.3+k*.56+.28;put(wc,box(.56,.018,3.05,PAL.steel),x,.006+(k%2)*.008,.68);put(wc,box(.012,.03,3.05,PAL.dark),x-.28,.01,.68)}
+   put(root,cyl(.5,.06,PAL.steel,`x`),-1.42,SY,SZ);put(ss,cyl(.36,.1,PAL.steel,`x`),.02,SY,SZ)}
   const zf=o.lower?2.05:1.5,yt=big?3.75:3.05,en=enclosure(-2.75,2.75,yt,big?-1.7:-1.1,zf,-1.35,.75,1.95);
   P(panel(root,2.2,2.05,zf+.1),`cnc`,`לוח הבקרה MAZATROL`,`המסך והמקשים של הבקר. כאן כותבים תוכנית, מודדים כלים, קובעים אפס חלק ומריצים. מפתח ההגנה על תוכניות נמצא בלוח הזה.`);
   const cv=grp(root);put(cv,box(3.2,.2,.42,PAL.dark),-.2,.99,zf-.4);const inc=put(cv,box(1.5,.2,.42,PAL.dark),3.3,1.35,zf-.4);inc.rotation.z=.5;
@@ -309,14 +314,24 @@ const M3 = (function(){
   const hits=rc.intersectObjects(root.children,true);for(const h of hits){let o=h.object,sk=false,id=null;if(!o.visible)continue;
    if(o.userData.real){if(shellMode===1)return null;continue}let p=o;while(p){if(p.userData.shell&&!p.userData.part)sk=true;if(!id&&p.userData.part)id=p.userData.part;if(p.visible===false)sk=true;p=p.parent}
    if(sk&&id!==`door`)continue;if(id===`door`&&shellMode!==1)continue;if(id)return id}return null}
+ /* גימור אמיתי לחלקים: [צבע, מתכתיות, חספוס] */
+ const REAL={};[[PAL.X,0x7d868e,.15,.55],[PAL.Y,0x6c747c,.2,.5],[PAL.Z,0x9ea7af,.85,.32],[PAL.R,0x4a5158,.25,.45],[PAL.R2,0x6f7880,.15,.55],[PAL.cast,0x8a939b,.15,.6],[PAL.base,0x5d656c,.1,.75],
+  [PAL.steel,0xa3abb2,.9,.34],[PAL.dark,0x23272b,.5,.45],[PAL.tool,0x8f979e,1,.22],[PAL.work,0xcfd4d9,.95,.18],[PAL.cover,0xc9cfd4,.1,.5],[PAL.pal,0x7f8891,.5,.4]].forEach(r=>REAL[r[0]]=r.slice(1));
+ function realMats(){root.traverse(o=>{if(!o.isMesh||o.userData.real||!o.material||!o.material.isMeshLambertMaterial||o.material.transparent)return;
+   const m=o.material,r=REAL[m.color.getHex()];if(!r)return;o.material=new T.MeshStandardMaterial({color:r[0],metalness:r[1],roughness:r[2],side:m.side,envMapIntensity:.4});m.dispose()})}
+ let flashL=[],flashT=0;
+ function flash(obj,col){flashL.forEach(m=>m.emissive.setHex(0));flashL=[];const c=new T.Color(col).multiplyScalar(.85);
+  obj.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&!o.userData.shell){o.material.emissive.copy(c);flashL.push(o.material)}});
+  clearTimeout(flashT);flashT=setTimeout(()=>{flashL.forEach(m=>m.emissive.setHex(0));flashL=[];hl();kick()},900);dirty=true;kick()}
  function hybrid(on,opt){
   if(!on){hyb=null;hid=null;cur.views=baseViews;if(cur.door&&cur.door.g)cur.door.g.visible=true;reg.forEach(r=>r.obj.visible=true);if(gridH)gridH.position.y=0;shellMode=0;applyShell();return}
-  hid=new Set(hyb.hide.concat([`door`]));reg.forEach(r=>{if(hid.has(r.id)&&r.id!==`door`)r.obj.visible=false});
+  hid=new Set(hyb.hide.concat([`door`]));realMats();
+  if(T.RoomEnvironment&&T.PMREMGenerator){const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose()}reg.forEach(r=>{if(hid.has(r.id)&&r.id!==`door`)r.obj.visible=false});
   if(cur.door&&cur.door.g)cur.door.g.visible=false;cur.views=hyb.views;
   const v=cur.views.out;camera.position.set(...v[0]);controls.target.set(...v[1]);
   const my=++realTok,st=opt.onState||(()=>{}),L=new T.GLTFLoader();if(window.MeshoptDecoder)L.setMeshoptDecoder(window.MeshoptDecoder);st(`loading`,null);
   L.load(opt.glb,g=>{if(my!==realTok||!root)return;realG=g.scene;realG.scale.setScalar(hyb.k);realG.position.set(...hyb.o);
-    realG.traverse(o=>{o.userData.shell=1;o.userData.real=1;if(o.material){if(o.material.map)o.material.map.encoding=T.LinearEncoding;o.material.side=T.DoubleSide}});
+    realG.traverse(o=>{o.userData.shell=1;o.userData.real=1;if(o.material){if(o.material.map)o.material.map.encoding=T.LinearEncoding;o.material.side=T.DoubleSide;o.material.envMapIntensity=0}});
     root.add(realG);if(gridH)gridH.position.y=hyb.floor;applyShell();kick();st(`ready`)},
    e=>{if(my===realTok&&e&&e.total)st(`loading`,e.loaded/e.total)},
    ()=>{if(my!==realTok||!root)return;hybrid(false);const w=cur.views.out;camera.position.set(...w[0]);controls.target.set(...w[1]);kick();st(`error`)})}
@@ -336,11 +351,11 @@ const M3 = (function(){
    const cv=renderer.domElement;cv.addEventListener(`pointerdown`,e=>{down=[e.clientX,e.clientY]});
    cv.addEventListener(`pointerup`,e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d<7){const id=pickAt(e);if(id){api.select(id);if(onPick)onPick(id)}}});
    if(window.ResizeObserver){ro=new ResizeObserver(size);ro.observe(el)}size();kick();return api},
-  unmount(){realTok++;if(realG){realG.traverse(o=>{if(o.material)for(const k in o.material){const v=o.material[k];if(v&&v.isTexture)v.dispose()}});realG=null}hyb=null;hid=null;if(raf)cancelAnimationFrame(raf);raf=0;if(ro){ro.disconnect();ro=null}if(controls){controls.dispose();controls=null}
+  unmount(){realTok++;if(realG){realG.traverse(o=>{if(o.material)for(const k in o.material){const v=o.material[k];if(v&&v.isTexture)v.dispose()}});realG=null}hyb=null;hid=null;clearTimeout(flashT);flashL=[];if(scene&&scene.environment){scene.environment.dispose();scene.environment=null}if(raf)cancelAnimationFrame(raf);raf=0;if(ro){ro.disconnect();ro=null}if(controls){controls.dispose();controls=null}
    if(root){clear(root);root=null}if(renderer){renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();if(renderer.domElement.parentNode)renderer.domElement.parentNode.removeChild(renderer.domElement);renderer=null}host=null;cur=null;anim=null},
   axes:()=>cur?cur.ax:[], parts:()=>hid?reg.filter(r=>!hid.has(r.id)):reg, real:()=>!!hyb, fixtures:()=>cur?cur.fx:[], fixtureId:()=>cur?cur.fxId:null,
-  setAxis(id,v){if(!cur)return;const a=cur.ax.find(x=>x.id===id);if(!a)return;a.val=Math.max(a.min,Math.min(a.max,v));a.set(a.val);dirty=true;kick();const el=document.getElementById(`ax-`+id);if(el){el.value=a.val;const o=document.getElementById(`axo-`+id);if(o)o.textContent=Math.round(a.val)+a.unit}},
-  setFixture(id){const f=cur.fx.find(x=>x.id===id);if(!f)return;f.apply();cur.fxId=id;hl();dirty=true;kick()},
+  setAxis(id,v){if(!cur)return;const a=cur.ax.find(x=>x.id===id);if(!a)return;a.val=Math.max(a.min,Math.min(a.max,v));a.set(a.val);if(hyb&&a.obj)flash(a.obj,a.col);dirty=true;kick();const el=document.getElementById(`ax-`+id);if(el){el.value=a.val;const o=document.getElementById(`axo-`+id);if(o)o.textContent=Math.round(a.val)+a.unit}},
+  setFixture(id){const f=cur.fx.find(x=>x.id===id);if(!f)return;f.apply();if(hyb)realMats();cur.fxId=id;hl();dirty=true;kick()},
   select(id){selId=id===selId?null:id;hl();kick();return selId},
   selected:()=>selId,
   view(k){const v=cur.views[k];if(!v)return;auto=false;if(v[2]!=null){shellMode=v[2];applyShell()}else if(k===`in`&&shellMode===1&&!hyb){shellMode=0;applyShell()}

@@ -57,6 +57,7 @@ A machine in `D.models` can have a real-look exterior around its moving schemati
 - `real.floor`: height of the shell's floor, where the ground grid moves to.
 - `real.hide`: schematic parts hidden in this mode because the shell has its own (for example the control panel).
 - `real.views`: camera positions for the view buttons. A third value in a view sets the shell mode (0 transparent, 1 full, 2 hidden).
+- In this mode the schematic parts get metal and paint finishes (`REAL` in `js/models3d.js`) instead of the axis colours, and a part flashes in its axis colour while its slider moves. Plain schematic mode is unchanged.
 
 Rules for a shell file: one mesh is fine, but its fused interior and the window glass must be cut out so the moving parts show through the window; all logos, badges and brand or model lettering must be removed from every texture (color, normal and metal/rough maps); keep the file around 3 MB or less (meshopt geometry, WebP textures at 2048).
 
