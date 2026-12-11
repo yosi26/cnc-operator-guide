@@ -52,7 +52,7 @@ Live site: https://yosi26.github.io/cnc-operator-guide/
 
 ## Real-look shells (`models/*.glb`)
 
-A machine in `D.models` can have a real-look exterior around its moving schematic parts. Today `integrex` (two looks), `hqr` (`models/hqr-machine.glb`) `vmc` (`models/vcn-machine.glb`, a VCN-530C) `hmc` (`models/hcn-machine.glb`, an HCN-5000) `vtc` (`models/vtc-machine.glb`, a VTC-800) and `fjv` (`models/fjv-machine.glb`, an FJV-35) have one.
+A machine in `D.models` can have a real-look exterior around its moving schematic parts. Today `integrex` (two looks), `hqr` (`models/hqr-machine.glb`) `vmc` (`models/vcn-machine.glb`, a VCN-530C) `hmc` (`models/hcn-machine.glb`, an HCN-5000) `vtc` (`models/vtc-machine.glb`, a VTC-800) `fjv` (`models/fjv-machine.glb`, an FJV-35) and `bridge5` (`models/versatech-machine.glb`, a VERSATECH V-100N) have one.
 
 - `looks`: one or more real-look versions, each `{id, label, glb, real}` (a button each). `glb` is the path of the model file.
 - `real.k` and `real.o`: scale and offset that place the shell in schematic coordinates (`schematic = glb * k + o`).
@@ -66,6 +66,7 @@ A machine in `D.models` can have a real-look exterior around its moving schemati
 - The HCN-5000 model (`models/hcn-machine.glb`, about 33 MB) has its spindle along its own x axis, so its parts sit under a root node `hcn` turned -90° about Y to match the schematic; `move` vectors are in the parts' own (unturned) units. The column was split into `column_x` and `head_y`. `real.hide` lists schematic parts (here `apc`) whose workpieces stay hidden in this mode.
 - The VTC-800 model (`models/vtc-machine.glb`, about 33 MB): the owner's node 18 (column plus head) was split into `column_x` (centroid z < 0.32) and `head_z`; the raised arm strip on the roof was split out as `arm_x`. `column_x`, `arm_x` and `top_plate` move with X; `head_z` moves with X, Y and Z. `table` and `body` stay still. The Mazak marks on the side panel, the column and the control screens were painted out.
 - The FJV-35 model (`models/fjv-machine.glb`, about 35 MB): the table was split out of the owner's bed node as `table_x` (centroid y > -0.47 and x < 0.12) and moves along z with X; `head_z` (head, ram and top motor) moves with Y across the beam and Z up and down. The real table nearly fills the enclosure, so X travel is short. The Mazak marks on the side panel, the head and the control screen were painted out.
+- The VERSATECH model (`models/versatech-machine.glb`, about 32 MB): the table was split out of the bed as `table_x` and moves along z with X; the head's lower part (centroid y < 0.21) was split out as `bhead`. `head_z` moves with Y and Z; `bhead` also turns with B about z and C about y, both through the pivot [.04,.12,.41]. The model's head leans 25°, so B's start value is 25 and B=0 is a vertical spindle. The Mazak and VERSATECH marks and the control-screen brand were painted out.
 - The multitasking machine uses `models/multitask-machine-hq.glb` at full quality (about 79 MB, 4096 textures), at the owner's request.
 - In this mode the schematic parts get metal and paint finishes (`REAL` in `js/models3d.js`) instead of the axis colours, and a part flashes in its axis colour while its slider moves. Plain schematic mode is unchanged.
 
