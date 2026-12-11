@@ -52,7 +52,7 @@ Live site: https://yosi26.github.io/cnc-operator-guide/
 
 ## Real-look shells (`models/*.glb`)
 
-A machine in `D.models` can have a real-look exterior around its moving schematic parts. Today `integrex` (two looks) and `hqr` (one look, `models/hqr-machine.glb`) have one.
+A machine in `D.models` can have a real-look exterior around its moving schematic parts. Today `integrex` (two looks), `hqr` (`models/hqr-machine.glb`) and `vmc` (`models/vcn-machine.glb`, a VCN-530C) have one.
 
 - `looks`: one or more real-look versions, each `{id, label, glb, real}` (a button each). `glb` is the path of the model file.
 - `real.k` and `real.o`: scale and offset that place the shell in schematic coordinates (`schematic = glb * k + o`).
@@ -62,6 +62,7 @@ A machine in `D.models` can have a real-look exterior around its moving schemati
 - `real.move`: pieces of the .glb (by node name) that follow sliders. Each entry is `[axis, 't', [dx,dy,dz] per slider unit, slider value where the piece sits as in the file]` or `[axis, 'r', [axis direction], start value in degrees, [pivot x,y,z]]`, all in .glb units. When `move` is set, the schematic parts are hidden except the workpiece; `parts`, `axes` and `fx` limit the lists shown; `names` and `vals` rename axes and set their start values; `pick` makes .glb pieces tappable as schematic part ids; `light` adds ambient light.
 - `real.lims` sets a slider's range for that look (`{axis:[min,max]}`), and `real.moving` names the moving pieces in the note under the model.
 - The HQR model (`models/hqr-machine.glb`, about 32 MB, the owner's Meshy model with the logos painted out) is one mesh split into nodes: `turret_upper`, `turret_lower`, `chuck_main`, `chuck_sub`, `spindle_sub` and `body`. The split is by position, so a few small fragments may stay on the body.
+- The VCN-530C model (`models/vcn-machine.glb`, about 32 MB) came already split by the owner into nodes; they were renamed `table_x`, `saddle_y`, `head_z`, `magazine`, `panel`, `base_front` and `body`, and the logos were painted out.
 - The multitasking machine uses `models/multitask-machine-hq.glb` at full quality (about 79 MB, 4096 textures), at the owner's request.
 - In this mode the schematic parts get metal and paint finishes (`REAL` in `js/models3d.js`) instead of the axis colours, and a part flashes in its axis colour while its slider moves. Plain schematic mode is unchanged.
 
