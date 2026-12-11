@@ -24,7 +24,7 @@ Live site: https://yosi26.github.io/cnc-operator-guide/
 | `OperatorGuide-CNC.apk` | Android app (WebView wrapper with a bundled copy of the site). |
 | `android/` | Source of the Android wrapper and `build-apk.sh`. |
 | `OperatorGuide-CNC-Windows.zip` | Windows app (Electron). Unzip and run `OperatorGuide-CNC.exe`. Built by `desktop/build-win.sh`. |
-| `desktop/` | Source of the Windows wrapper. The .glb models are not inside the zip (GitHub's 100 MB file limit): the app fetches them once from the live site and keeps them. |
+| `desktop/` | Source of the Windows wrapper. With internet the app shows the live site file by file and keeps a copy, so site changes (new pages, new models) reach it with no rebuild; offline it opens the last copy it saw, or the copy built into the zip. The .glb models are not inside the zip (GitHub's 100 MB file limit): each is fetched once at full size and kept. Rebuild only when `desktop/main.js` changes. |
 
 ## Text markup inside data strings
 
