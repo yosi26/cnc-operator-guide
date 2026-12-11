@@ -336,7 +336,7 @@ const M3 = (function(){
   if(!on){hyb=null;hid=null;realN=null;pickN=null;root.traverse(o=>{if(o.isMesh&&!o.userData.real)o.visible=true});cur.views=baseViews;if(cur.door&&cur.door.g)cur.door.g.visible=true;reg.forEach(r=>r.obj.visible=true);if(gridH)gridH.position.y=0;shellMode=0;applyShell();return}
   hid=new Set(hyb.parts?reg.map(r=>r.id).filter(id=>!hyb.parts.includes(id)):hyb.hide.concat([`door`]));
   if(hyb.light)root.add(new T.AmbientLight(0xffffff,hyb.light));
-  if(hyb.move){cur.ax.forEach(a=>{if(hyb.names&&hyb.names[a.id])a.name=hyb.names[a.id];if(hyb.vals&&hyb.vals[a.id]!=null){a.val=hyb.vals[a.id];a.set(a.val)}});markWork();hideSchem()}
+  if(hyb.move){cur.ax.forEach(a=>{if(hyb.names&&hyb.names[a.id])a.name=hyb.names[a.id];if(hyb.lims&&hyb.lims[a.id]){a.min=hyb.lims[a.id][0];a.max=hyb.lims[a.id][1];a.val=Math.min(a.max,Math.max(a.min,a.val));a.set(a.val)}if(hyb.vals&&hyb.vals[a.id]!=null){a.val=hyb.vals[a.id];a.set(a.val)}});markWork();hideSchem()}
   realMats();
   if(T.RoomEnvironment&&T.PMREMGenerator){const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose()}if(!hyb.move)reg.forEach(r=>{if(hid.has(r.id)&&r.id!==`door`)r.obj.visible=false});
   if(cur.door&&cur.door.g)cur.door.g.visible=false;cur.views=hyb.views;
