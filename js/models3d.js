@@ -326,7 +326,7 @@ const M3 = (function(){
     else{const P=new T.Vector3(...piv);rot.premultiply(new T.Matrix4().makeTranslation(P.x,P.y,P.z).multiply(new T.Matrix4().makeRotationAxis(new T.Vector3(...vec).normalize(),d*Math.PI/180)).multiply(new T.Matrix4().makeTranslation(-P.x,-P.y,-P.z)))}});
    rn.node.matrix.makeTranslation(tr.x,tr.y,tr.z).multiply(rot).multiply(rn.base);rn.node.matrixWorldNeedsUpdate=true});dirty=true}
  /* כשיש חלקים אמיתיים: מסתירים את החלקים הסכמטיים, חוץ מחלק העבודה וחיצי הצירים */
- function hideSchem(){if(!hyb||!hyb.move)return;root.traverse(o=>{if(!o.isMesh||o.userData.real)return;let p=o;while(p){if(p.userData.shell)return;p=p.parent}o.visible=!!o.userData.work})}
+ function hideSchem(){if(!hyb||!hyb.move)return;const hs=new Set(reg.filter(r=>(hyb.hide||[]).includes(r.id)).map(r=>r.obj));root.traverse(o=>{if(!o.isMesh||o.userData.real)return;let p=o,off=false;while(p){if(p.userData.shell)return;if(hs.has(p))off=true;p=p.parent}o.visible=!!o.userData.work&&!off})}
  function markWork(){root.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===PAL.work)o.userData.work=1})}
  let flashL=[],flashT=0;
  function flash(obj,col,id){if(realN&&id){const rn=realN.find(r=>r.mv.some(m=>m[0]===id));if(rn)obj=rn.node}flashL.forEach(m=>m.emissive.setHex(0));flashL=[];const c=new T.Color(col).multiplyScalar(.85);
