@@ -1,10 +1,13 @@
 #!/bin/bash
-# Builds OperatorGuide-CNC.apk from the site files. Needs: JDK, Android SDK build-tools 34 + platform android-34.
+# Builds OperatorGuide-CNC.apk. Needs: JDK, Android SDK build-tools and a platform (34 or newer).
+# The app loads the live site when online and keeps each file on the phone; the APK bundles only the pages
+# (no 3D models), as the fallback for a first run without internet.
 # Usage: ANDROID_HOME=/path/to/sdk ./android/build-apk.sh   (run from the repository root)
 set -e
-BT="$ANDROID_HOME/build-tools/34.0.0"; AJ="$ANDROID_HOME/platforms/android-34/android.jar"
+BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+AJ="$ANDROID_HOME/platforms/$(ls "$ANDROID_HOME/platforms" | sort -V | tail -1)/android.jar"
 W=$(mktemp -d); mkdir -p "$W/assets" "$W/obj" "$W/dex"
-cp -r index.html css js models "$W/assets/"
+cp -r index.html css js "$W/assets/"
 sed -i '/window.APK_URL/d' "$W/assets/index.html"   # no download button inside the app itself
 "$BT/aapt2" compile --dir android/res -o "$W/res.zip"
 "$BT/aapt2" link -o "$W/base.apk" -I "$AJ" --manifest android/AndroidManifest.xml -A "$W/assets" --min-sdk-version 23 --target-sdk-version 34 -0 glb -0 png -0 webp "$W/res.zip"
